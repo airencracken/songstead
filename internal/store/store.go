@@ -143,7 +143,7 @@ END;`); err != nil {
 				return err
 			}
 		} else {
-			file := map[int]string{1: "migrations/001_initial.sql", 2: "migrations/002_quiet_inbox.sql", 3: "migrations/003_recent.sql", 4: "migrations/004_owners.sql", 5: "migrations/005_administration.sql", 6: "migrations/006_music_browsing.sql", 7: "migrations/007_profiles.sql", 8: "migrations/008_member_profiles.sql", 9: "migrations/009_song_likes.sql", 10: "migrations/010_post_edits.sql", 11: "migrations/011_search_index.sql", 12: "migrations/012_operational_metrics.sql"}[next]
+			file := map[int]string{1: "migrations/001_initial.sql", 2: "migrations/002_quiet_inbox.sql", 3: "migrations/003_recent.sql", 4: "migrations/004_owners.sql", 5: "migrations/005_administration.sql", 6: "migrations/006_music_browsing.sql", 7: "migrations/007_profiles.sql", 8: "migrations/008_member_profiles.sql", 9: "migrations/009_song_likes.sql", 10: "migrations/010_post_edits.sql", 11: "migrations/011_search_index.sql", 12: "migrations/012_operational_metrics.sql", 14: "migrations/014_listening_queue.sql"}[next]
 			data, err := migrations.ReadFile(file)
 			if err != nil {
 				return err
@@ -175,7 +175,7 @@ END;`); err != nil {
 }
 
 // currentSchema is the newest application migration this binary applies.
-const currentSchema = 13
+const currentSchema = 14
 
 // forgetActivity removes the per-account and per-item analytics table kept by
 // 0.15 and 0.16. Metrics describe operational health only.

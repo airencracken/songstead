@@ -19,6 +19,9 @@ Current release: 0.18.1. See the [changelog](CHANGELOG.md).
 - Choose the audience: everyone here (shown in **Recent**), one friend, or a group.
 - Keep a private listening status, notes and song likes. Nobody sees what you
   have or have not heard.
+- Use **Listening queue** to reorder songs marked **Saved** or **Revisit** and
+  download their links in that order. Your queue follows your access to the
+  recommendations.
 - Comment on a recommendation, mark moments in a recording, and hide
   timestamped comments until you reach that point.
 - Search titles, artists, genres, tags and messages you can see.

@@ -1,5 +1,13 @@
 [
   {
+    "name": "failed queue moves roll back",
+    "file": "internal/store/queue.go",
+    "before": "defer tx.Rollback()",
+    "after": "defer tx.Commit()",
+    "package": "./internal/store",
+    "run": "^TestListeningQueueMoveIsAtomic$"
+  },
+  {
     "name": "password sign-in requires the enrolled authenticator",
     "file": "internal/web/web.go",
     "before": "if a.finishFirstFactor(w, r, u.ID, hash) {",

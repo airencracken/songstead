@@ -30,6 +30,7 @@
       {{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
       {{if .User}}
       <a href="/shelf" {{if and (eq .View "list") (not .History) (not .Recent)}}aria-current="page"{{end}}>Shelf</a>
+      <a href="/queue" {{if eq .View "queue"}}aria-current="page"{{end}}>Listening queue</a>
       <a href="/recent" {{if .Recent}}aria-current="page"{{end}}>Recent</a>
       <a href="/history" {{if .History}}aria-current="page"{{end}}>History</a>
       <a href="/search" {{if eq .View "search"}}aria-current="page"{{end}}>Search</a>
@@ -50,6 +51,7 @@
     {{if .Error}}<p class="comfy-notice comfy-notice-error error" role="alert">{{.Error}}</p>{{end}}
     {{if eq .View "login"}}{{template "login" .}}{{end}}
     {{if eq .View "list"}}{{template "list" .}}{{end}}
+    {{if eq .View "queue"}}{{template "queue" .}}{{end}}
     {{if eq .View "search"}}{{template "search" .}}{{end}}
     {{if eq .View "delete-post"}}{{template "delete-post" .}}{{end}}
     {{if eq .View "recent-comments"}}{{template "recent-comments" .}}{{end}}

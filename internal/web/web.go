@@ -83,6 +83,8 @@ type bundle struct {
 	Items   []recommendationCard
 }
 type page struct {
+	Queue                         []store.QueueItem
+	LastQueuePosition             int
 	FactorEnabled                 bool
 	FactorContent                 template.HTML
 	TimezoneControl               displaytime.Preference
@@ -207,6 +209,9 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	mux.HandleFunc("GET /{$}", a.signedIn(a.shelf))
 	mux.HandleFunc("GET /inbox", a.signedIn(a.shelf))
 	mux.HandleFunc("GET /shelf", a.signedIn(a.shelf))
+	mux.HandleFunc("GET /queue", a.signedIn(a.queue))
+	mux.HandleFunc("GET /queue/links.txt", a.signedIn(a.exportQueue))
+	mux.HandleFunc("POST /queue/{id}", a.signedIn(a.moveQueue))
 	mux.HandleFunc("GET /search", a.signedIn(a.search))
 	mux.HandleFunc("GET /recent", a.signedIn(a.recent))
 	mux.HandleFunc("GET /recent/comments", a.signedIn(a.recentComments))

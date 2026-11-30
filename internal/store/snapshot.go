@@ -159,6 +159,15 @@ func ValidateSnapshot(ctx context.Context, path string) error {
 			return errors.New("snapshot has invalid song likes")
 		}
 	}
+	if version >= 14 {
+		var invalid int
+		if err := db.QueryRowContext(ctx, "SELECT count(*) FROM music_queue_order WHERE position<0 OR position IS NULL").Scan(&invalid); err != nil {
+			return err
+		}
+		if invalid != 0 {
+			return errors.New("snapshot has invalid listening queue ranks")
+		}
+	}
 	if version >= 10 {
 		rows, err := db.QueryContext(ctx, "SELECT title_override,artist_override,kind_override FROM recommendations LIMIT 0")
 		if err != nil {

@@ -1,0 +1,20 @@
+{{define "queue"}}
+<div class="page-heading">
+  <h1>Listening queue</h1>
+  {{if .Queue}}<a href="/queue/links.txt" hx-boost="false">Download links</a>{{end}}
+</div>
+{{if .Queue}}
+<ol class="stack" aria-label="Your listening queue">
+{{range $position, $item := .Queue}}
+  <li class="panel" id="song-{{.MediaID}}">
+    <a href="/recommendations/{{.RecommendationID}}">{{if .Title}}{{.Title}}{{else}}{{.URL}}{{end}}</a>{{if .Artist}} · {{.Artist}}{{end}}
+    <form method="post" action="/queue/{{.MediaID}}" hx-boost="false">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      {{if gt $position 0}}<button class="button secondary" name="direction" value="up">Move up</button>{{end}}
+      {{if lt $position $.LastQueuePosition}}<button class="button secondary" name="direction" value="down">Move down</button>{{end}}
+    </form>
+  </li>
+{{end}}
+</ol>
+{{else}}<p>Save a song or mark it Revisit later to add it to your queue.</p>{{end}}
+{{end}}
