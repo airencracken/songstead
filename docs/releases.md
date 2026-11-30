@@ -11,12 +11,12 @@ music service account. After installing, create the first owner with
 On amd64, using the GitHub CLI:
 
 ```sh
-gh release download v0.19.0 --repo airencracken/songstead \
-    --pattern songstead_0.19.0_linux_amd64.tar.gz \
-    --pattern songstead_0.19.0_checksums.txt
-sha256sum --check --ignore-missing songstead_0.19.0_checksums.txt
-tar -xzf songstead_0.19.0_linux_amd64.tar.gz
-cd songstead_0.19.0_linux_amd64
+gh release download v0.19.1 --repo airencracken/songstead \
+    --pattern songstead_0.19.1_linux_amd64.tar.gz \
+    --pattern songstead_0.19.1_checksums.txt
+sha256sum --check --ignore-missing songstead_0.19.1_checksums.txt
+tar -xzf songstead_0.19.1_linux_amd64.tar.gz
+cd songstead_0.19.1_linux_amd64
 ./songstead --version
 ```
 
@@ -33,15 +33,15 @@ keywords as the overlay guide describes:
 
 ```sh
 emaint sync -r comfyware
-emerge --ask =www-apps/songstead-0.19.0::comfyware
+emerge --ask =www-apps/songstead-0.19.1::comfyware
 ```
 
 ## Build the published source
 
-Source builds need Go 1.26.11 or newer and use the published Comfylib v0.8.0:
+Source builds need Go 1.26.11 or newer and use the published Comfylib v0.9.0:
 
 ```sh
-git clone --branch v0.19.0 https://github.com/airencracken/songstead.git
+git clone --branch v0.19.1 https://github.com/airencracken/songstead.git
 cd songstead
 GOWORK=off make check build
 ```
@@ -50,8 +50,8 @@ GOWORK=off make check build
 
 Back up the stopped data directory first and keep that copy for a downgrade.
 Startup applies migrations, and an older binary cannot open a migrated
-database. The next release applies schema 12, which deletes the sign-in and view
-records kept by 0.15 and 0.16. Upgrading from 0.12 or earlier also builds the
+database. This release adds schema 14 for listening queue order. Upgrading from
+0.15 or 0.16 also removes old sign-in and view records. Upgrading from 0.12 or earlier also builds the
 search index (schema 11) on first start. See the [changelog](../CHANGELOG.md)
 for each release.
 

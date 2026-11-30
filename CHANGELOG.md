@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.19.0
+## 0.19.1
 
 Open **Listening queue** to reorder songs marked **Saved** or **Revisit** and download their links in order. The queue is private and follows your access to the original recommendations.
 
