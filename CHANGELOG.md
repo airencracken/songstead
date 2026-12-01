@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.2
+
+Return to the item you opened from your shelf, Recent, Search, listening history, or the Listening queue. Recent comments link back to the original comment in the list.
+
+This release uses Comfylib 0.10.0 and keeps the existing database schema.
+
 ## 0.19.1
 
 Open **Listening queue** to reorder songs marked **Saved** or **Revisit** and download their links in order. The queue is private and follows your access to the original recommendations.
