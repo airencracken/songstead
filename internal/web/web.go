@@ -15,6 +15,7 @@ import (
 	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/brandimage"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/navigation"
 	"github.com/airencracken/comfylib/password"
 	"github.com/airencracken/comfylib/problem"
 	"github.com/airencracken/comfylib/ratelimit"
@@ -160,6 +161,7 @@ func New(s *store.Store, cfg Config) (*App, error) {
 		"invitationStatus":   invitationStatus,
 		"browseURL":          browseURL,
 		"recommendationLink": recommendationLink,
+		"listAnchor":         navigation.Anchor,
 		"joinLabels":         func(values []string) string { return strings.Join(values, ", ") },
 		"labelLink": func(kind, value string) string {
 			return "/recent?" + url.Values{kind: {value}, "discovery": {"all"}}.Encode()

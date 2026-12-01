@@ -1,5 +1,21 @@
 [
   {
+    "name": "Songstead retains valid row anchors in return URLs",
+    "file": "internal/web/navigation.go",
+    "before": "back.Fragment != \"\" && !browseAnchor.MatchString(back.Fragment)",
+    "after": "back.Fragment != \"\"",
+    "package": "./internal/web",
+    "run": "^TestRecommendationReturnsToFilteredRecent$"
+  },
+  {
+    "name": "recommendations return to the listening queue",
+    "file": "internal/web/navigation.go",
+    "before": "case \"/queue\":",
+    "after": "case \"/invalid-queue\":",
+    "package": "./internal/web",
+    "run": "^TestListeningQueueDetailReturnsToItsSong$"
+  },
+  {
     "name": "failed queue moves roll back",
     "file": "internal/store/queue.go",
     "before": "defer tx.Rollback()",
@@ -530,8 +546,8 @@
   {
     "name": "recent comments exact anchor",
     "file": "internal/web/templates/recent_comments.html",
-    "before": "<a href=\"{{recommendationLink .RecommendationID $.ReturnTo (printf \"comment-%d\" .ID)}}\">View comment &amp; conversation</a>",
-    "after": "<a href=\"{{recommendationLink .RecommendationID $.ReturnTo}}\">View comment &amp; conversation</a>",
+    "before": "<a href=\"{{recommendationLink .RecommendationID $back (printf \"comment-%d\" .ID)}}\" hx-boost=\"false\">View comment &amp; conversation</a>",
+    "after": "<a href=\"{{recommendationLink .RecommendationID $back}}\" hx-boost=\"false\">View comment &amp; conversation</a>",
     "package": "./internal/web",
     "run": "^TestRecentCommentsRoutesPrivacySpoilersAndPagination$"
   },

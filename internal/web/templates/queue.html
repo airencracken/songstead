@@ -7,7 +7,7 @@
 <ol class="stack" aria-label="Your listening queue">
 {{range $position, $item := .Queue}}
   <li class="panel" id="song-{{.MediaID}}">
-    <a href="/recommendations/{{.RecommendationID}}">{{if .Title}}{{.Title}}{{else}}{{.URL}}{{end}}</a>{{if .Artist}} · {{.Artist}}{{end}}
+    <a href="{{recommendationLink .RecommendationID (printf "/queue#song-%d" .MediaID)}}" hx-boost="false">{{if .Title}}{{.Title}}{{else}}{{.URL}}{{end}}</a>{{if .Artist}} · {{.Artist}}{{end}}
     <form method="post" action="/queue/{{.MediaID}}" hx-boost="false">
       <input type="hidden" name="csrf" value="{{$.CSRF}}">
       {{if gt $position 0}}<button class="button secondary" name="direction" value="up">Move up</button>{{end}}

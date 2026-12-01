@@ -1,5 +1,5 @@
 import { findBrowser, reservePort, waitForHTTP, stopProcess } from '../browser-runtime.mjs';
-import { act, checkSuiteControls } from '../browser-controls.mjs';
+import { act, assertReadingPosition, checkSuiteControls } from '../browser-controls.mjs';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -212,6 +212,18 @@ with sqlite3.connect(Path(sys.argv[1])/'songstead.db') as db:
   await act(native.getByRole('button',{name:'Save spoiler preference',exact:true}), 'click');
   await native.waitForURL('**/account?saved=annotations*');
   check(await native.getByRole('combobox',{name:'Spoiler preference',exact:true}).inputValue()==='hidden','Native account preference persists');
+  for (const member of [bobby,native]) {
+    await member.goto(base+plain);
+    await act(member.getByRole('combobox',{name:'Listening status',exact:true}), 'selectOption', 'saved');
+    await act(member.getByRole('button',{name:'Save your reaction',exact:true}), 'click');
+    await member.waitForURL(`**${plain}?saved=feedback*`);
+    await member.goto(base+'/queue');
+    await member.getByRole('link',{name:'Guitars after rain',exact:true}).click();
+    await member.getByRole('link',{name:'Back to your listening queue',exact:true}).click();
+    await member.waitForURL(url => url.pathname === '/queue' && /^#song-/.test(url.hash));
+    check(await member.locator(':target').getByRole('link',{name:'Guitars after rain',exact:true}).count()===1,'Queue Back returns to the original song');
+  }
+
 
   // Only Songstead accounts are provisioned here. Local/Both must let these
   // members participate, while Witmoot mode requires its separate account.
@@ -365,6 +377,15 @@ with sqlite3.connect(Path(sys.argv[1])/'songstead.db') as db:
     await member.waitForURL(/\/recommendations\/\d+\?return_to=[^#]+#comment-\d+$/);
     const target=new URL(member.url()).hash;
     check((await member.locator(target).innerText()).includes('Visible feed reaction 26'),'Feed links reach the exact conversation comment');
+    const back = member.getByRole('link',{name:'Back to recent comments',exact:true});
+    await back.click();
+    await member.waitForURL(url => url.pathname === '/recent/comments' && /^#recent-comment-/.test(url.hash));
+    const row = member.locator('li[id^="recent-comment-"]').nth(8);
+    const rowID = await row.getAttribute('id');
+    await row.getByRole('link',{name:'View comment & conversation',exact:true}).click();
+    await back.click();
+    await assertReadingPosition(member, '#' + rowID);
+
   }
   await bobby.goto(base+feedSong);
   await act(bobby.getByRole('combobox',{name:'Spoiler preference',exact:true,includeHidden:true}), 'selectOption', 'immediate');

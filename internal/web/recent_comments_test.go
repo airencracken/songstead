@@ -107,8 +107,9 @@ func TestRecentCommentsRoutesPrivacySpoilersAndPagination(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := fmt.Sprintf("/recommendations/%d?return_to=%%2Frecent%%2Fcomments#comment-%d", shared, comments[len(comments)-1].ID)
-	if !strings.Contains(body, `href="`+path+`">View comment &amp; conversation</a>`) {
+	commentID := comments[len(comments)-1].ID
+	path := recommendationLink(shared, fmt.Sprintf("/recent/comments#recent-comment-%d", commentID), fmt.Sprintf("comment-%d", commentID))
+	if !strings.Contains(body, `href="`+path+`" hx-boost="false">View comment &amp; conversation</a>`) {
 		t.Fatal("missing exact comment link")
 	}
 	detail := carol.request("GET", path, nil).Body.String()

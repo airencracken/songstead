@@ -4,12 +4,17 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"regexp"
+
+	"github.com/airencracken/comfylib/navigation"
 	"strconv"
 )
 
+var browseAnchor = regexp.MustCompile(`^(recommendation|song|activity|recent-comment)-[1-9][0-9]{0,18}$`)
+
 func browseReturn(raw string) (path, label string) {
-	back, err := url.Parse(raw)
-	if err != nil || back.IsAbs() || back.Host != "" || back.Opaque != "" || back.RawPath != "" {
+	back := navigation.Local(raw)
+	if back == nil {
 		return "", ""
 	}
 	switch back.Path {
@@ -22,13 +27,17 @@ func browseReturn(raw string) (path, label string) {
 		label = "recent comments"
 	case "/history":
 		label = "your history"
+	case "/queue":
+		label = "your listening queue"
 	case "/search":
 		label = "search"
 	default:
 		return "", ""
 	}
-	back.Fragment = ""
-	return back.RequestURI(), label
+	if back.Fragment != "" && !browseAnchor.MatchString(back.Fragment) {
+		back.Fragment, back.RawFragment = "", ""
+	}
+	return back.String(), label
 }
 
 func recommendationLink(id int64, back string, fragments ...string) string {
@@ -37,7 +46,7 @@ func recommendationLink(id int64, back string, fragments ...string) string {
 		target.Fragment = fragments[0]
 	}
 	if path, _ := browseReturn(back); path != "" {
-		target.RawQuery = url.Values{"return_to": {path}}.Encode()
+		return navigation.Link(target.String(), path)
 	}
 	return target.String()
 }
