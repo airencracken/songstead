@@ -22,6 +22,8 @@ Current release: 0.19.3. See the [changelog](CHANGELOG.md).
 - Use **Listening queue** to reorder songs marked **Saved** or **Revisit** and
   download their links in that order. Your queue follows your access to the
   recommendations.
+- Add music links directly to your own queue and open them from the list.
+  Personal entries are visible only to you.
 - Comment on a recommendation, mark moments in a recording, and hide
   timestamped comments until you reach that point.
 - Search titles, artists, genres, tags and messages you can see.

@@ -223,6 +223,12 @@ with sqlite3.connect(Path(sys.argv[1])/'songstead.db') as db:
     await member.waitForURL(url => url.pathname === '/queue' && /^#song-/.test(url.hash));
     check(await member.locator(':target').getByRole('link',{name:'Guitars after rain',exact:true}).count()===1,'Queue Back returns to the original song');
   }
+  await native.getByRole('link', {name:'Add to my queue', exact:true}).click();
+  await native.getByLabel('Music link', {exact:true}).fill('https://music.example/personal-fixture');
+  await native.getByLabel('A note, if you like', {exact:true}).fill('For my own queue');
+  await native.getByRole('button', {name:'Add to my queue', exact:true}).click();
+  await native.waitForURL('**/queue');
+  check(await native.locator('a[href="https://music.example/personal-fixture"]').isVisible(),'A private link added without JavaScript can be opened from the queue');
 
 
   // Only Songstead accounts are provisioned here. Local/Both must let these

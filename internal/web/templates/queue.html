@@ -1,6 +1,7 @@
 {{define "queue"}}
 <div class="page-heading">
   <h1>Listening queue</h1>
+  <a class="button" href="/queue/add">Add to my queue</a>
   {{if .Queue}}<a href="/queue/links.txt" hx-boost="false">Download links</a>{{end}}
 </div>
 {{if .Queue}}
@@ -8,6 +9,7 @@
 {{range $position, $item := .Queue}}
   <li class="panel" id="song-{{.MediaID}}">
     <a href="{{recommendationLink .RecommendationID (printf "/queue#song-%d" .MediaID)}}" hx-boost="false">{{if .Title}}{{.Title}}{{else}}{{.URL}}{{end}}</a>{{if .Artist}} · {{.Artist}}{{end}}
+    <p><a href="{{.URL}}" target="_blank" rel="noopener noreferrer" hx-boost="false">Open music <span class="sr-only">in a new tab</span></a></p>
     <form method="post" action="/queue/{{.MediaID}}" hx-boost="false">
       <input type="hidden" name="csrf" value="{{$.CSRF}}">
       {{if gt $position 0}}<button class="button secondary" name="direction" value="up">Move up</button>{{end}}
@@ -16,5 +18,5 @@
   </li>
 {{end}}
 </ol>
-{{else}}<p>Save a song or mark it Revisit later to add it to your queue.</p>{{end}}
+{{else}}<p>Add a music link here, or save a recommendation from someone else.</p>{{end}}
 {{end}}

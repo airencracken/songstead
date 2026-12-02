@@ -41,6 +41,10 @@ is private and follows the song across recommendations. Personal notes stay
 with one recommendation. Posting a recommendation marks it listened for you;
 you can change that afterwards.
 
+Use **Add to my queue** to keep a music link for yourself. It starts as Saved,
+or Revisit later if you had already marked the music as listened. Its note
+and music details are private. Open the music directly from your queue.
+
 **Like song** saves a private like that follows the song across matching links.
 **Liked songs** filters your shelf, Recent or History. Likes have no counts and
 do not change your listening status.

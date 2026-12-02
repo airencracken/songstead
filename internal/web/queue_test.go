@@ -53,3 +53,44 @@ func TestListeningQueueRoutesKeepOrderAndPrivacy(t *testing.T) {
 		t.Fatal("invalid move was accepted", got.Code)
 	}
 }
+
+func TestAddPrivateMusicToQueue(t *testing.T) {
+	a, ids := fixture(t)
+	alice := login(t, a, "alice")
+	bob := login(t, a, "bobby")
+	const address = "https://example.org/shared-track"
+	shared, err := a.store.ShareLabeledMusic(t.Context(), ids[1], address, "Public card", "link", "", "", store.Labels{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := alice.request("GET", "/queue/add", nil)
+	if form.Code != 200 || !strings.Contains(form.Body.String(), `name="audience" value="personal"`) {
+		t.Fatal("could not open the private add-to-queue form")
+	}
+	saved := alice.request("POST", "/recommendations/new", url.Values{
+		"audience": {"personal"}, "url": {address}, "title": {"A private working title"},
+		"artist": {"Private artist"}, "genre": {"Unshared genre"}, "note": {"Private listening note"}, "kind": {"album"},
+	})
+	if saved.Code != 303 || saved.Header().Get("Location") != "/queue" {
+		t.Fatalf("could not save a personal track: %d %s", saved.Code, saved.Body)
+	}
+	queue, err := a.store.Queue(t.Context(), ids[0])
+	if err != nil || len(queue) != 1 || queue[0].Title != "A private working title" {
+		t.Fatal("saved music did not appear in the private queue", queue, err)
+	}
+	personal := fmt.Sprintf("/recommendations/%d", queue[0].RecommendationID)
+	if w := bob.request("GET", personal, nil); w.Code != http.StatusNotFound {
+		t.Fatal("another user could open the personal entry", w.Code)
+	}
+	for _, path := range []string{"/recent", fmt.Sprintf("/recommendations/%d", shared), "/queue"} {
+		body := bob.request("GET", path, nil).Body.String()
+		for _, private := range []string{"A private working title", "Private artist", "Unshared genre", "Private listening note"} {
+			if strings.Contains(body, private) {
+				t.Fatalf("private metadata leaked to %s", path)
+			}
+		}
+	}
+	if w := alice.request("POST", "/recommendations/new", url.Values{"audience": {"personal", "members"}, "url": {address}}); w.Code != 400 {
+		t.Fatal("ambiguous audience accepted", w.Code)
+	}
+}

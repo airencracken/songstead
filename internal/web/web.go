@@ -213,6 +213,7 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	mux.HandleFunc("GET /shelf", a.signedIn(a.shelf))
 	mux.HandleFunc("GET /queue", a.signedIn(a.queue))
 	mux.HandleFunc("GET /queue/links.txt", a.signedIn(a.exportQueue))
+	mux.HandleFunc("GET /queue/add", a.signedIn(a.addToQueue))
 	mux.HandleFunc("POST /queue/{id}", a.signedIn(a.moveQueue))
 	mux.HandleFunc("GET /search", a.signedIn(a.search))
 	mux.HandleFunc("GET /recent", a.signedIn(a.recent))
@@ -683,6 +684,9 @@ func (a *App) list(w http.ResponseWriter, r *http.Request, history, recent bool)
 func (a *App) newRecommendation(w http.ResponseWriter, r *http.Request) {
 	a.compose(w, r, 200, page{Audience: "members"})
 }
+func (a *App) addToQueue(w http.ResponseWriter, r *http.Request) {
+	a.compose(w, r, 200, page{Audience: "personal"})
+}
 func (a *App) compose(w http.ResponseWriter, r *http.Request, status int, p page) {
 	users, err := a.store.Users(r.Context(), state(r).User.ID)
 	if err != nil {
@@ -697,12 +701,15 @@ func (a *App) compose(w http.ResponseWriter, r *http.Request, status int, p page
 	p.Users = users
 	p.View = "compose"
 	p.Title = "Share some music"
+	if p.Audience == "personal" {
+		p.Title = "Add to your listening queue"
+	}
 	a.render(w, r, status, p)
 }
 func (a *App) recommend(w http.ResponseWriter, r *http.Request) {
 	p := page{Audience: r.PostForm.Get("audience"), Kind: r.PostForm.Get("kind"), MusicTitle: r.PostForm.Get("title"), Artist: r.PostForm.Get("artist"), URL: r.PostForm.Get("url"), Note: r.PostForm.Get("note"), Genre: r.PostForm.Get("genre"), Tags: r.PostForm.Get("tags")}
 	_, explicit := r.PostForm["audience"]
-	if explicit && (r.PostForm.Has("recipient") || r.PostForm.Has("group")) {
+	if explicit && (len(r.PostForm["audience"]) != 1 || r.PostForm.Has("recipient") || r.PostForm.Has("group")) {
 		p.Audience = ""
 		p.Error = "Choose one audience for this recommendation."
 		a.compose(w, r, 422, p)
@@ -722,7 +729,7 @@ func (a *App) recommend(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	scope, rawID, _ := strings.Cut(p.Audience, ":")
-	if p.Audience != "members" {
+	if p.Audience != "members" && p.Audience != "personal" {
 		id, err := strconv.ParseInt(rawID, 10, 64)
 		if err != nil || id <= 0 || scope != "person" && scope != "group" {
 			p.Error = "Choose who can see this recommendation."
@@ -760,9 +767,12 @@ func (a *App) recommend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	labels := store.Labels{Genre: p.Genre, Tags: tags}
-	if p.Audience == "members" {
+	switch p.Audience {
+	case "personal":
+		id, err = a.store.SaveLabeledMusic(r.Context(), state(r).User.ID, p.URL, p.Note, p.Kind, p.MusicTitle, p.Artist, labels)
+	case "members":
 		id, err = a.store.ShareLabeledMusic(r.Context(), state(r).User.ID, p.URL, p.Note, p.Kind, p.MusicTitle, p.Artist, labels)
-	} else {
+	default:
 		id, err = a.store.RecommendLabeledMusic(r.Context(), state(r).User.ID, p.Recipient, p.GroupID, p.URL, p.Note, p.Kind, p.MusicTitle, p.Artist, labels)
 	}
 	if err != nil {
@@ -778,6 +788,10 @@ func (a *App) recommend(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		a.compose(w, r, 422, p)
+		return
+	}
+	if p.Audience == "personal" {
+		http.Redirect(w, r, "/queue", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/recommendations/"+strconv.FormatInt(id, 10), 303)

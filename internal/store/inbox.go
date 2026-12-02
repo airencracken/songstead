@@ -120,8 +120,14 @@ func migrateMusic(tx *sql.Tx) error {
 }
 
 func (s *Store) recommend(ctx context.Context, sender, recipient, group int64, raw, note, kind, title, artist, visibility string, labels *Labels) (int64, error) {
-	if visibility != "private" && visibility != "members" || group < 0 || visibility == "members" && (group != 0 || recipient != 0) || visibility == "private" && group == 0 && (recipient <= 0 || sender == recipient) {
+	personal := visibility == "personal"
+	if visibility != "private" && visibility != "members" && !personal || group < 0 ||
+		(visibility == "members" || personal) && (group != 0 || recipient != 0) ||
+		visibility == "private" && group == 0 && (recipient <= 0 || sender == recipient) {
 		return 0, ErrInvalid
+	}
+	if personal {
+		visibility, recipient = "private", sender
 	}
 	if visibility == "members" {
 		// The destination row remains singular; sharing never fans out individual gifts.
@@ -135,6 +141,7 @@ func (s *Store) recommend(ctx context.Context, sender, recipient, group int64, r
 	if err != nil {
 		return 0, err
 	}
+	hasTitle, hasKind := title != "", kind != ""
 	if kind == "" {
 		kind = inferred
 	}
@@ -170,7 +177,11 @@ func (s *Store) recommend(ctx context.Context, sender, recipient, group int64, r
 		}
 		recipient = sender
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO media(original_url,provider,title,artist,media_type,video_id,canonical_key,kind) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(canonical_key) DO NOTHING`, link.Original, link.Provider, title, artist, link.Type, link.VideoID, key, kind)
+	mediaTitle, mediaArtist, mediaKind := title, artist, kind
+	if personal {
+		mediaTitle, mediaArtist, mediaKind = link.Title, "", inferred
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO media(original_url,provider,title,artist,media_type,video_id,canonical_key,kind) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(canonical_key) DO NOTHING`, link.Original, link.Provider, mediaTitle, mediaArtist, link.Type, link.VideoID, key, mediaKind)
 	if err != nil {
 		return 0, err
 	}
@@ -180,12 +191,12 @@ func (s *Store) recommend(ctx context.Context, sender, recipient, group int64, r
 	if err != nil {
 		return 0, err
 	}
-	if title != link.Title || artist != "" {
+	if !personal && (title != link.Title || artist != "") {
 		if _, err = tx.ExecContext(ctx, "UPDATE media SET title=CASE WHEN title=original_url THEN ? ELSE title END,artist=CASE WHEN artist='' THEN ? ELSE artist END WHERE id=?", title, artist, mid); err != nil {
 			return 0, err
 		}
 	}
-	if existingKind == "link" && kind != "link" {
+	if !personal && existingKind == "link" && kind != "link" {
 		if _, err = tx.ExecContext(ctx, "UPDATE media SET kind=? WHERE id=?", kind, mid); err != nil {
 			return 0, err
 		}
@@ -194,7 +205,20 @@ func (s *Store) recommend(ctx context.Context, sender, recipient, group int64, r
 	if group > 0 {
 		groupValue = group
 	}
-	result, err := tx.ExecContext(ctx, "INSERT INTO recommendations(media_id,sender_id,note,created_at,group_id,source_url,visibility) VALUES(?,?,?,?,?,?,?)", mid, sender, note, time.Now().Unix(), groupValue, raw, visibility)
+	var personalTitle, personalArtist, personalKind any
+	if personal {
+		if hasTitle {
+			personalTitle = title
+		}
+		if artist != "" {
+			personalArtist = artist
+		}
+		if hasKind {
+			personalKind = kind
+		}
+	}
+	result, err := tx.ExecContext(ctx, "INSERT INTO recommendations(media_id,sender_id,note,created_at,group_id,source_url,visibility,title_override,artist_override,kind_override) VALUES(?,?,?,?,?,?,?,?,?,?)",
+		mid, sender, note, time.Now().Unix(), groupValue, raw, visibility, personalTitle, personalArtist, personalKind)
 	if err != nil {
 		return 0, err
 	}
@@ -205,8 +229,13 @@ func (s *Store) recommend(ctx context.Context, sender, recipient, group int64, r
 	if _, err = tx.ExecContext(ctx, "INSERT INTO recommendation_destinations VALUES(?,?)", id, recipient); err != nil {
 		return 0, err
 	}
-	// Posting music counts as having listened, across all of the sender's contexts.
-	if _, err = tx.ExecContext(ctx, `INSERT INTO music_states(media_id,user_id,listening,updated_at) VALUES(?,?,'listened',?) ON CONFLICT(media_id,user_id) DO UPDATE SET listening=excluded.listening,updated_at=excluded.updated_at`, mid, sender, time.Now().Unix()); err != nil {
+	listening := "listened"
+	if personal {
+		listening = "saved"
+	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO music_states(media_id,user_id,listening,updated_at) VALUES(?,?,?,?) ON CONFLICT(media_id,user_id) DO UPDATE SET
+ listening=CASE WHEN excluded.listening='saved' AND music_states.listening IN ('listened','revisit') THEN 'revisit' ELSE excluded.listening END,
+ updated_at=excluded.updated_at`, mid, sender, listening, time.Now().Unix()); err != nil {
 		return 0, err
 	}
 	if media.SupportsMetadata(raw) {
@@ -214,8 +243,8 @@ func (s *Store) recommend(ctx context.Context, sender, recipient, group int64, r
 			return 0, err
 		}
 	}
-	if kind == "track" {
-		if _, err = recording(ctx, tx, mid, key, raw, title, 0); err != nil {
+	if mediaKind == "track" {
+		if _, err = recording(ctx, tx, mid, key, raw, mediaTitle, 0); err != nil {
 			return 0, err
 		}
 	}

@@ -117,6 +117,10 @@ func (s *Store) ShareLabeledMusic(ctx context.Context, sender int64, raw, note, 
 	return s.recommend(ctx, sender, 0, 0, raw, note, kind, title, artist, "members", &labels)
 }
 
+func (s *Store) SaveLabeledMusic(ctx context.Context, member int64, raw, note, kind, title, artist string, labels Labels) (int64, error) {
+	return s.recommend(ctx, member, 0, 0, raw, note, kind, title, artist, "personal", &labels)
+}
+
 func normalizePreferences(p DiscoveryPreferences) (DiscoveryPreferences, error) {
 	for _, field := range []struct {
 		values *[]string
