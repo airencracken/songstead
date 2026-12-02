@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+
+Add a recommendation directly to your private Listening queue, move it back to your shelf, or reorder it. Existing queue entries and their order are preserved.
+
+Optional ComfySSO sign-in can link an existing Songstead account through the browser. This release uses Comfylib 0.11.0 and keeps the existing database schema.
+
 ## 0.19.3
 
 Return to the item you opened from your shelf, Recent, Search, listening history, or the Listening queue. Recent comments link back to the original comment in the list.
