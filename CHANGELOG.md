@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.20.1
+## 0.20.2
 
 Invitations use the shared Comfyware lifetime rules. The default is seven days, and a blank expiry or zero means no expiry.
 
