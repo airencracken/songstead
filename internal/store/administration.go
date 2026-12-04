@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"github.com/airencracken/comfylib/invitation"
 	"github.com/airencracken/comfylib/token"
 	"golang.org/x/crypto/bcrypt"
 	"time"
@@ -28,7 +29,7 @@ func inviteAllowed(ctx context.Context, tx *sql.Tx, actor int64) error {
 	return nil
 }
 func (s *Store) CreateInvitation(ctx context.Context, actor int64, label string, maxUses, days int) (string, error) {
-	if !validText(label, 0, 64) || maxUses < 0 || maxUses > 10000 || days < 0 || days > 3650 {
+	if !validText(label, 0, 64) || maxUses < 0 || maxUses > 10000 || days < 0 || days > invitation.MaxLifetimeDays {
 		return "", ErrInvalid
 	}
 	secret := token.NewPrefixed("sgi")
@@ -48,10 +49,11 @@ func (s *Store) CreateInvitation(ctx context.Context, actor int64, label string,
 		return "", ErrInvalid
 	}
 	expiry := int64(0)
-	if days > 0 {
-		expiry = time.Now().Add(time.Duration(days) * 24 * time.Hour).Unix()
+	now := time.Now()
+	if deadline := invitation.ExpiresAt(now, days); deadline != nil {
+		expiry = deadline.Unix()
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO invitations(token_hash,prefix,creator_id,label,created_at,expires_at,max_uses) VALUES(?,?,?,?,?,?,?)", secret.Hash, secret.Prefix, actor, label, time.Now().Unix(), expiry, maxUses)
+	_, err = tx.ExecContext(ctx, "INSERT INTO invitations(token_hash,prefix,creator_id,label,created_at,expires_at,max_uses) VALUES(?,?,?,?,?,?,?)", secret.Hash, secret.Prefix, actor, label, now.Unix(), expiry, maxUses)
 	if err != nil {
 		return "", err
 	}

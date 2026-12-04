@@ -6,6 +6,7 @@ import (
 	"errors"
 	"github.com/airencracken/comfylib/analytics"
 	"github.com/airencracken/comfylib/brandimage"
+	"github.com/airencracken/comfylib/invitation"
 	"github.com/airencracken/comfylib/ui"
 	"github.com/airencracken/songstead/internal/store"
 	"golang.org/x/crypto/bcrypt"
@@ -192,7 +193,7 @@ func (a *App) showInvites(w http.ResponseWriter, r *http.Request, status int, se
 	if more {
 		invites = invites[:50]
 	}
-	label, uses, days := "", "1", "7"
+	label, uses, days := "", "1", strconv.Itoa(invitation.DefaultLifetimeDays)
 	if status == http.StatusUnprocessableEntity {
 		label, uses, days = r.PostForm.Get("label"), r.PostForm.Get("max_uses"), r.PostForm.Get("days")
 	}
@@ -200,7 +201,11 @@ func (a *App) showInvites(w http.ResponseWriter, r *http.Request, status int, se
 }
 func (a *App) createInvite(w http.ResponseWriter, r *http.Request) {
 	uses, e1 := strconv.Atoi(r.PostForm.Get("max_uses"))
-	days, e2 := strconv.Atoi(r.PostForm.Get("days"))
+	lifetime := r.PostForm.Get("days")
+	if !r.PostForm.Has("days") {
+		lifetime = strconv.Itoa(invitation.DefaultLifetimeDays)
+	}
+	days, e2 := invitation.ParseLifetimeDays(lifetime, 0, invitation.MaxLifetimeDays)
 	if e1 != nil || e2 != nil {
 		a.showInvites(w, r, 422, "", "Choose valid use and expiry limits.")
 		return

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.1
+
+Invitations use the shared Comfyware lifetime rules. The default is seven days, and a blank expiry or zero means no expiry.
+
+This release uses Comfylib 0.12.0.
+
 ## 0.20.0
 
 Add a recommendation directly to your private Listening queue, move it back to your shelf, or reorder it. Existing queue entries and their order are preserved.
