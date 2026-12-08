@@ -218,17 +218,36 @@ with sqlite3.connect(Path(sys.argv[1])/'songstead.db') as db:
     await act(member.getByRole('button',{name:'Save your reaction',exact:true}), 'click');
     await member.waitForURL(`**${plain}?saved=feedback*`);
     await member.goto(base+'/queue');
+    await act(member.getByRole('searchbox',{name:'Find music in your queue',exact:true}), 'fill', 'GUITARS');
+    await act(member.getByRole('button',{name:'Search queue',exact:true}), 'click');
+    await member.waitForURL('**/queue?q=GUITARS');
+    check(await member.getByRole('link',{name:'Download full queue',exact:true}).isVisible(),'Filtering preserves full queue export');
     await member.getByRole('link',{name:'Guitars after rain',exact:true}).click();
     await member.getByRole('link',{name:'Back to your listening queue',exact:true}).click();
     await member.waitForURL(url => url.pathname === '/queue' && /^#song-/.test(url.hash));
+    check(new URL(member.url()).searchParams.get('q')==='GUITARS','Queue Back keeps the search');
     check(await member.locator(':target').getByRole('link',{name:'Guitars after rain',exact:true}).count()===1,'Queue Back returns to the original song');
+    await act(member.locator(':target').getByRole('button', {name:'Mark listened', exact:true}), 'click');
+    await member.waitForURL('**/queue?q=GUITARS#queue-tracks');
+    await member.getByText('No music in your queue matches these words.', {exact:true}).waitFor();
+    await member.goto(base+plain);
+    check(await member.getByRole('combobox', {name:'Listening status', exact:true}).inputValue()==='listened','Finishing in the queue updates the song');
   }
+  await native.goto(base+'/queue');
   await native.getByRole('link', {name:'Add to my queue', exact:true}).click();
   await native.getByLabel('Music link', {exact:true}).fill('https://music.example/personal-fixture');
   await native.getByLabel('A note, if you like', {exact:true}).fill('For my own queue');
   await native.getByRole('button', {name:'Add to my queue', exact:true}).click();
   await native.waitForURL('**/queue');
   check(await native.locator('a[href="https://music.example/personal-fixture"]').isVisible(),'A private link added without JavaScript can be opened from the queue');
+  await native.getByRole('link', {name:'Add to my queue', exact:true}).click();
+  await native.getByLabel('Music link', {exact:true}).fill('https://music.example/another-fixture');
+  await native.getByRole('button', {name:'Add to my queue', exact:true}).click();
+  await native.waitForURL('**/queue');
+  await native.goto(base+'/queue?q=personal-fixture');
+  await native.getByRole('button', {name:'Move to top', exact:true}).click();
+  await native.waitForURL(url => url.pathname === '/queue' && url.search === '' && /^#song-/.test(url.hash));
+  check(await native.locator(':target').getByText('Up next', {exact:true}).isVisible(),'Moving from search brings the track to the front');
 
 
   // Only Songstead accounts are provisioned here. Local/Both must let these

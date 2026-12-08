@@ -10,7 +10,7 @@ and talk about it if you like. There is no feed to keep up with.
 Songstead is part of [Comfyware](https://comfyware.org/): software for a small
 community, run by the people who use it.
 
-Current release: 0.20.2. See the [changelog](CHANGELOG.md).
+Current release: 0.21.0. See the [changelog](CHANGELOG.md).
 
 ## What members can do
 
@@ -23,7 +23,11 @@ Current release: 0.20.2. See the [changelog](CHANGELOG.md).
   download their links in that order. Your queue follows your access to the
   recommendations.
 - Add music links directly to your own queue and open them from the list.
-  Personal entries are visible only to you.
+- Find a song in your listening queue by title, artist, or link. **Move to top**
+  brings a song to the front of the full queue, including from search results.
+  **Up next** shows the first track. **Mark listened** clears it from the queue
+  and moves the next track up. You can find it in **History** with your
+  notes, rating and like intact. Personal entries are visible only to you.
 - Comment on a recommendation, mark moments in a recording, and hide
   timestamped comments until you reach that point.
 - Search titles, artists, genres, tags and messages you can see.

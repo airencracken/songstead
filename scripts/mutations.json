@@ -1,5 +1,29 @@
 [
   {
+    "name": "moving a track first preserves the rest of the queue",
+    "file": "internal/store/queue.go",
+    "before": "copy(queue[1:index+1], queue[:index])",
+    "after": "queue[index] = queue[0]",
+    "package": "./internal/web",
+    "run": "^TestQueueMoveToTopFromSearchPreservesOtherPositions$"
+  },
+  {
+    "name": "finishing a queue item only transitions saved tracks",
+    "file": "internal/store/queue.go",
+    "before": "WHERE user_id=? AND media_id=? AND listening IN ('saved','revisit')",
+    "after": "WHERE user_id=? AND media_id=?",
+    "package": "./internal/web",
+    "run": "^TestFinishQueueItemConcurrentSubmissions$"
+  },
+  {
+    "name": "queue search combines all words",
+    "file": "internal/web/queue.go",
+    "before": "return !strings.Contains(text, term)",
+    "after": "return strings.Contains(text, term)",
+    "package": "./internal/web",
+    "run": "^TestQueueSearchCombinesWordsAndKeepsOrder$"
+  },
+  {
     "name": "private queue entries do not overwrite shared music metadata",
     "file": "internal/store/inbox.go",
     "before": "if !personal && (title != link.Title || artist != \"\") {",

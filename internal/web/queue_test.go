@@ -7,10 +7,128 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/airencracken/songstead/internal/store"
 )
+
+func TestFinishQueueItemKeepsNotesAndAdvances(t *testing.T) {
+	a, ids := fixture(t)
+	alice := login(t, a, "alice")
+	carol := login(t, a, "carol")
+	ctx := t.Context()
+	second, err := a.store.Recommend(ctx, ids[1], ids[0], "https://music.example/second-song", "The next song")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := a.store.Recommend(ctx, ids[1], ids[0], "https://music.example/first-song", "Listen first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{first, second} {
+		if err := a.store.React(ctx, ids[0], id, store.Reaction{Listening: "saved", Rating: 1, Note: "Keep this thought"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := a.store.SetLiked(ctx, ids[0], first, true); err != nil {
+		t.Fatal(err)
+	}
+	queue, err := a.store.Queue(ctx, ids[0])
+	if err != nil || len(queue) != 2 {
+		t.Fatal(queue, err)
+	}
+	if queue[0].RecommendationID != first {
+		if err := a.store.MoveQueue(ctx, ids[0], queue[1].MediaID, -1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	item, err := a.store.Recommendation(ctx, ids[0], first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/queue/%d/listened", item.MediaID)
+	if w := alice.request("GET", "/queue", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "Up next") ||
+		!strings.Contains(w.Body.String(), `action="`+path+`"`) {
+		t.Fatal("queue didn't offer to finish its first track", w.Code)
+	}
+	if w := alice.request("GET", path, nil); w.Code != http.StatusMethodNotAllowed && w.Code != http.StatusNotFound {
+		t.Fatal("GET changed listening state", w.Code)
+	}
+	if w := carol.request("POST", path, nil); w.Code != http.StatusNotFound {
+		t.Fatal("another account could mark my song listened", w.Code)
+	}
+	for _, test := range []struct {
+		values []string
+		status int
+	}{
+		{[]string{"one", "two"}, http.StatusBadRequest},
+		{[]string{"\x00"}, http.StatusUnprocessableEntity},
+		{[]string{strings.Repeat("x", 201)}, http.StatusUnprocessableEntity},
+	} {
+		if w := alice.request("POST", path, url.Values{"q": test.values}); w.Code != test.status {
+			t.Fatal("invalid filter accepted", test.values, w.Code)
+		}
+	}
+	validCSRF := alice.csrf
+	alice.csrf = "wrong"
+	if w := alice.request("POST", path, nil); w.Code != http.StatusForbidden {
+		t.Fatal("queue accepted a forged form", w.Code)
+	}
+	alice.csrf = validCSRF
+	if w := alice.request("POST", path, url.Values{"q": {"first-song"}}); w.Code != http.StatusSeeOther ||
+		w.Header().Get("Location") != "/queue?q=first-song#queue-tracks" {
+		t.Fatal("mark listened lost the active queue search", w.Code, w.Header(), w.Body)
+	}
+	item, err = a.store.Recommendation(ctx, ids[0], first)
+	if err != nil || item.Listening != "listened" || item.PersonalNote != "Keep this thought" || item.Rating != 1 || !item.Liked {
+		t.Fatal("finishing the track lost personal listening data", item, err)
+	}
+	if w := alice.request("GET", "/queue", nil); !strings.Contains(w.Body.String(), "Up next") ||
+		strings.Contains(w.Body.String(), "first-song") || !strings.Contains(w.Body.String(), "second-song") {
+		t.Fatal("queue did not advance to the next song")
+	}
+	if w := alice.request("POST", path, nil); w.Code != http.StatusNotFound {
+		t.Fatal("a duplicate submit changed a finished track", w.Code)
+	}
+}
+
+func TestFinishQueueItemConcurrentSubmissions(t *testing.T) {
+	a, ids := fixture(t)
+	ctx := t.Context()
+	id, err := a.store.Recommend(ctx, ids[1], ids[0], "https://example.org/concurrent-track", "Queue fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.store.React(ctx, ids[0], id, store.Reaction{Listening: "revisit"}); err != nil {
+		t.Fatal(err)
+	}
+	item, err := a.store.Recommendation(ctx, ids[0], id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const attempts = 8
+	results := make(chan error, attempts)
+	var sends sync.WaitGroup
+	for range attempts {
+		sends.Go(func() { results <- a.store.FinishQueueItem(ctx, ids[0], item.MediaID) })
+	}
+	sends.Wait()
+	close(results)
+	var accepted int
+	for err := range results {
+		switch err {
+		case nil:
+			accepted++
+		case store.ErrMissing:
+		default:
+			t.Fatal(err)
+		}
+	}
+	if accepted != 1 {
+		t.Fatalf("accepted %d concurrent state transitions", accepted)
+	}
+}
 
 func TestListeningQueueRoutesKeepOrderAndPrivacy(t *testing.T) {
 	a, ids := fixture(t)
@@ -51,6 +169,78 @@ func TestListeningQueueRoutesKeepOrderAndPrivacy(t *testing.T) {
 	}
 	if got := b.request("POST", path, url.Values{"direction": {"sideways"}}); got.Code != http.StatusUnprocessableEntity {
 		t.Fatal("invalid move was accepted", got.Code)
+	}
+	filtered := b.request("GET", "/queue?q=SECOND", nil)
+	body := filtered.Body.String()
+	if filtered.Code != http.StatusOK || !strings.Contains(body, "https://example.org/second") ||
+		strings.Contains(body, "https://example.org/first") || strings.Contains(body, "Move down") ||
+		!strings.Contains(body, "q%3DSECOND%23song-") || !strings.Contains(body, "Download full queue") {
+		t.Fatalf("incorrect filtered queue: %d %s", filtered.Code, body)
+	}
+	if response := c.request("GET", "/queue?q=second", nil); strings.Contains(response.Body.String(), "https://example.org/second") {
+		t.Fatal("queue search exposed another member's song")
+	}
+	if response := b.request("GET", "/queue?q=%3Cscript%3E", nil); response.Code != 200 ||
+		strings.Contains(response.Body.String(), "<script>") || !strings.Contains(response.Body.String(), "No music in your queue matches") {
+		t.Fatal("literal query did not show an escaped empty state")
+	}
+	for _, bad := range []string{"/queue?q=one&q=two", "/queue?q=%00", "/queue?q=%", "/queue?q=" + strings.Repeat("x", 201)} {
+		if response := b.request("GET", bad, nil); response.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("malformed queue search returned %d", response.Code)
+		}
+	}
+}
+
+func TestQueueSearchCombinesWordsAndKeepsOrder(t *testing.T) {
+	queue := []store.QueueItem{
+		{MediaID: 10, Title: "First Flight", Artist: "The Jazz Trio"},
+		{MediaID: 20, Title: "First Steps", Artist: "Rock band"},
+		{MediaID: 30, Title: "First Notes", URL: "https://music.example/jazz"},
+	}
+	filtered := filterQueue(queue, "  FIRST jazz ")
+	if len(filtered) != 2 || filtered[0].MediaID != 10 || filtered[1].MediaID != 30 {
+		t.Fatalf("literal word matching changed the order or membership: %v", filtered)
+	}
+}
+
+func TestQueueMoveToTopFromSearchPreservesOtherPositions(t *testing.T) {
+	a, ids := fixture(t)
+	alice := login(t, a, "alice")
+	carol := login(t, a, "carol")
+	for i := range 4 {
+		id, err := a.store.Recommend(t.Context(), ids[1], ids[0], fmt.Sprintf("https://example.org/queue-track-%d", i), "Saved song")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := a.store.React(t.Context(), ids[0], id, store.Reaction{Listening: "saved"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	queue, err := a.store.Queue(t.Context(), ids[0])
+	if err != nil || len(queue) != 4 {
+		t.Fatal(queue, err)
+	}
+	last := queue[3]
+	query := strings.TrimPrefix(last.URL, "https://example.org/")
+	if w := alice.request("GET", "/queue?q="+query, nil); w.Code != 200 || !strings.Contains(w.Body.String(), "Move to top") {
+		t.Fatal("filtered queue did not offer to move the match to the top")
+	}
+	path := fmt.Sprintf("/queue/%d", last.MediaID)
+	form := url.Values{"direction": {"first"}}
+	if w := carol.request("POST", path, form); w.Code != http.StatusNotFound {
+		t.Fatal("another member could reorder the track")
+	}
+	if w := alice.request("POST", path, form); w.Code != http.StatusSeeOther || w.Header().Get("Location") != fmt.Sprintf("/queue#song-%d", last.MediaID) {
+		t.Fatal("did not return to the first track in the full queue", w.Code)
+	}
+	newOrder, err := a.store.Queue(t.Context(), ids[0])
+	if err != nil || len(newOrder) != 4 || newOrder[0] != last {
+		t.Fatal(newOrder, err)
+	}
+	for i, item := range newOrder[1:] {
+		if item != queue[i] {
+			t.Fatal("moving the last track changed the other tracks' order", newOrder)
+		}
 	}
 }
 

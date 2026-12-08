@@ -2,21 +2,43 @@
 <div class="page-heading">
   <h1>Listening queue</h1>
   <a class="button" href="/queue/add">Add to my queue</a>
-  {{if .Queue}}<a href="/queue/links.txt" hx-boost="false">Download links</a>{{end}}
+  {{if ge .LastQueuePosition 0}}<a href="/queue/links.txt" hx-boost="false">{{if .Query}}Download full queue{{else}}Download links{{end}}</a>{{end}}
 </div>
+{{if or .Query (ge .LastQueuePosition 0)}}
+<form class="panel search-form" role="search" aria-label="Listening queue" action="/queue" method="get">
+  <label for="queue-search">Find music in your queue</label>
+  <input id="queue-search" name="q" type="search" value="{{.Query}}" maxlength="200" placeholder="Title, artist, or link">
+  <div class="button-row"><button type="submit">Search queue</button>{{if .Query}} <a href="/queue">Clear search</a>{{end}}</div>
+</form>
+{{end}}
+<section id="queue-tracks" tabindex="-1" aria-label="Queued tracks">
 {{if .Queue}}
 <ol class="stack" aria-label="Your listening queue">
 {{range $position, $item := .Queue}}
+  {{$back := listAnchor $.ReturnTo (printf "song-%d" .MediaID)}}
   <li class="panel" id="song-{{.MediaID}}">
-    <a href="{{recommendationLink .RecommendationID (printf "/queue#song-%d" .MediaID)}}" hx-boost="false">{{if .Title}}{{.Title}}{{else}}{{.URL}}{{end}}</a>{{if .Artist}} · {{.Artist}}{{end}}
-    <p><a href="{{.URL}}" target="_blank" rel="noopener noreferrer" hx-boost="false">Open music <span class="sr-only">in a new tab</span></a></p>
-    <form method="post" action="/queue/{{.MediaID}}" hx-boost="false">
+    {{$next := and (not $.Query) (eq $position 0)}}
+    {{if $next}}<p class="muted">Up next</p>{{end}}
+    <h2><a href="{{recommendationLink .RecommendationID $back}}" hx-boost="false">{{if .Title}}{{.Title}}{{else}}{{.URL}}{{end}}</a></h2>
+    {{if .Artist}}<p>{{.Artist}}</p>{{end}}
+    <div class="queue-actions">
+      <a {{if $next}}class="button" {{end}}href="{{.URL}}" target="_blank" rel="noopener noreferrer" hx-boost="false">Open music <span class="sr-only">in a new tab</span></a>
+      <form method="post" action="/queue/{{.MediaID}}/listened" hx-boost="false">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        {{if $.Query}}<input type="hidden" name="q" value="{{$.Query}}">{{end}}
+        <button class="button secondary" type="submit">Mark listened</button>
+      </form>
+      {{if gt $.LastQueuePosition 0}}<form method="post" action="/queue/{{.MediaID}}" hx-boost="false">
       <input type="hidden" name="csrf" value="{{$.CSRF}}">
-      {{if gt $position 0}}<button class="button secondary" name="direction" value="up">Move up</button>{{end}}
-      {{if lt $position $.LastQueuePosition}}<button class="button secondary" name="direction" value="down">Move down</button>{{end}}
-    </form>
+      {{if or $.Query (gt $position 0)}}<button class="button secondary" name="direction" value="first">Move to top</button>{{end}}
+      {{if and (not $.Query) (gt $position 0)}}<button class="button secondary" name="direction" value="up">Move up</button>{{end}}
+      {{if and (not $.Query) (lt $position $.LastQueuePosition)}}<button class="button secondary" name="direction" value="down">Move down</button>{{end}}
+      </form>{{end}}
+    </div>
   </li>
 {{end}}
 </ol>
+{{else if .Query}}<p>No music in your queue matches these words.</p>
 {{else}}<p>Add a music link here, or save a recommendation from someone else.</p>{{end}}
+</section>
 {{end}}

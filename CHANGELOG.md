@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0
+
+Move a track to the top from anywhere in the listening queue, including search results.
+
+The queue highlights what is up next. Mark a track listened to move ahead and keep your notes, rating, and like in History.
+
 ## 0.20.2
 
 Invitations use the shared Comfyware lifetime rules. The default is seven days, and a blank expiry or zero means no expiry.

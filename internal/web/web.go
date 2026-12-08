@@ -215,6 +215,7 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	mux.HandleFunc("GET /queue/links.txt", a.signedIn(a.exportQueue))
 	mux.HandleFunc("GET /queue/add", a.signedIn(a.addToQueue))
 	mux.HandleFunc("POST /queue/{id}", a.signedIn(a.moveQueue))
+	mux.HandleFunc("POST /queue/{id}/listened", a.signedIn(a.markQueueListened))
 	mux.HandleFunc("GET /search", a.signedIn(a.search))
 	mux.HandleFunc("GET /recent", a.signedIn(a.recent))
 	mux.HandleFunc("GET /recent/comments", a.signedIn(a.recentComments))

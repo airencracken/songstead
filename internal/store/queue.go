@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"slices"
+	"time"
 )
 
 type QueueItem struct {
@@ -53,9 +54,31 @@ func (s *Store) Queue(ctx context.Context, viewer int64) ([]QueueItem, error) {
 	return readQueue(ctx, s.db, viewer)
 }
 
-// MoveQueue moves one song one place in the viewer's current private queue.
-func (s *Store) MoveQueue(ctx context.Context, viewer, mediaID int64, delta int) error {
-	if mediaID < 1 || (delta != -1 && delta != 1) {
+// FinishQueueItem leaves the listener's notes, ratings and likes in place.
+func (s *Store) FinishQueueItem(ctx context.Context, viewer, mediaID int64) error {
+	if viewer < 1 || mediaID < 1 {
+		return ErrInvalid
+	}
+	result, err := s.db.ExecContext(ctx, `UPDATE music_states SET listening='listened',updated_at=?
+ WHERE user_id=? AND media_id=? AND listening IN ('saved','revisit')
+ AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)
+ AND EXISTS(SELECT 1 FROM recommendations r JOIN recommendation_destinations d ON d.recommendation_id=r.id
+  WHERE r.media_id=music_states.media_id AND `+visible+`)`,
+		time.Now().Unix(), viewer, mediaID, viewer, viewer, viewer, viewer)
+	return mutationResult(result, err)
+}
+
+type QueueMove int
+
+const (
+	QueueUp    QueueMove = -1
+	QueueDown  QueueMove = 1
+	QueueFirst QueueMove = 0
+)
+
+// MoveQueue moves one song in the viewer's current private queue.
+func (s *Store) MoveQueue(ctx context.Context, viewer, mediaID int64, move QueueMove) error {
+	if mediaID < 1 || (move != QueueUp && move != QueueDown && move != QueueFirst) {
 		return ErrInvalid
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -71,11 +94,20 @@ func (s *Store) MoveQueue(ctx context.Context, viewer, mediaID int64, delta int)
 	if index < 0 {
 		return ErrMissing
 	}
-	next := index + delta
-	if next < 0 || next >= len(queue) {
+	next := index + int(move)
+	if move == QueueFirst {
+		next = 0
+	}
+	if next == index || next < 0 || next >= len(queue) {
 		return nil
 	}
-	queue[index], queue[next] = queue[next], queue[index]
+	if move == QueueFirst {
+		item := queue[index]
+		copy(queue[1:index+1], queue[:index])
+		queue[0] = item
+	} else {
+		queue[index], queue[next] = queue[next], queue[index]
+	}
 	for position, item := range queue {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO music_queue_order(position,user_id,media_id) VALUES(?,?,?)
 			ON CONFLICT(media_id,user_id) DO UPDATE SET position=excluded.position`,
