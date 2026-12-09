@@ -84,6 +84,11 @@ type bundle struct {
 	Items   []recommendationCard
 }
 type page struct {
+	Playlist       store.Playlist
+	Playlists      []store.Playlist
+	PlaylistLast   int
+	AlternateLinks []store.AlternateLink
+
 	Queue                         []store.QueueItem
 	LastQueuePosition             int
 	FactorEnabled                 bool
@@ -212,6 +217,17 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	mux.HandleFunc("GET /inbox", a.signedIn(a.shelf))
 	mux.HandleFunc("GET /shelf", a.signedIn(a.shelf))
 	mux.HandleFunc("GET /queue", a.signedIn(a.queue))
+	mux.HandleFunc("GET /playlists", a.signedIn(a.playlists))
+	mux.HandleFunc("POST /playlists", a.signedIn(a.newPlaylist))
+	mux.HandleFunc("GET /playlists/{id}", a.signedIn(a.viewPlaylist))
+	mux.HandleFunc("POST /playlists/{id}/settings", a.signedIn(a.savePlaylist))
+	mux.HandleFunc("POST /playlists/{id}/delete", a.signedIn(a.deletePlaylist))
+	mux.HandleFunc("POST /playlists/{id}/queue", a.signedIn(a.queuePlaylist))
+	mux.HandleFunc("POST /playlists/{id}/items/{item}/move", a.signedIn(a.movePlaylistItem))
+	mux.HandleFunc("POST /playlists/{id}/items/{item}/remove", a.signedIn(a.removePlaylistItem))
+	mux.HandleFunc("POST /recommendations/{id}/playlists", a.signedIn(a.addPlaylistItem))
+	mux.HandleFunc("POST /recommendations/{id}/alternate-links", a.signedIn(a.newAlternateLink))
+	mux.HandleFunc("POST /recommendations/{id}/alternate-links/{item}/remove", a.signedIn(a.deleteAlternateLink))
 	mux.HandleFunc("GET /queue/links.txt", a.signedIn(a.exportQueue))
 	mux.HandleFunc("GET /queue/add", a.signedIn(a.addToQueue))
 	mux.HandleFunc("POST /queue/{id}", a.signedIn(a.moveQueue))
@@ -842,12 +858,24 @@ func (a *App) showDetail(w http.ResponseWriter, r *http.Request, id int64, statu
 		return
 	}
 	p := page{View: "detail", Title: item.Title, Item: item, Comments: comments, Recordings: tracks, AnnotationMode: mode, Reveal: reveal, Discussions: links, Error: message, Handoff: state(r).Settings.WitmootURL, CommentDraft: r.PostForm.Get("body"), Genre: item.Genre, Tags: strings.Join(item.Tags, ", ")}
+	p.AlternateLinks, err = a.store.AlternateLinks(r.Context(), state(r).User.ID, id)
+	if err == nil {
+		p.Playlists, err = a.store.Playlists(r.Context(), state(r).User.ID, true)
+	}
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
 	p.ReturnTo, p.ReturnLabel = detailReturn(r)
 	if !state(r).Settings.WitmootDiscussions() {
 		p.Handoff = ""
 	}
 	if status == 200 && r.Method == http.MethodGet {
 		switch r.URL.Query().Get("saved") {
+		case "playlist":
+			p.Notice = "Added to your playlist."
+		case "alternate":
+			p.Notice = "Listening links updated."
 		case "post":
 			p.Notice = "Post saved."
 		case "feedback":

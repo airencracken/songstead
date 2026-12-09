@@ -297,3 +297,17 @@ section.panel > p > a { overflow-wrap: anywhere; }
   .comment-artwork { flex-basis: 56px; }
   .comment-artwork img { width: 56px; height: 42px; }
 }
+
+.playlist-index { list-style: none; padding: 0; }
+.playlist-index li { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.playlist-track { margin-block-end: .6rem; }
+.playlist-track-title, .playlist-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.playlist-track-title { overflow-wrap: anywhere; }
+.playlist-actions { margin-block-start: .35rem; }
+.playlist-actions form { display: flex; gap: .4rem; }
+.playlist-picker, .playlist-delete { margin-block: .75rem; }
+.playlist-picker form, .playlist-settings form { margin-block-start: .65rem; }
+.playlist-grip { cursor: grab; padding: .2rem .5rem; font-weight: bold; }
+.playlist-dragging { opacity: .55; }
+.playlist-drop-before { box-shadow: 0 -3px currentColor; }
+.playlist-drop-after { box-shadow: 0 3px currentColor; }

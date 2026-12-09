@@ -159,6 +159,11 @@ func ValidateSnapshot(ctx context.Context, path string) error {
 			return errors.New("snapshot has invalid song likes")
 		}
 	}
+	if version >= 15 {
+		if err := validatePlaylistSnapshot(ctx, db); err != nil {
+			return err
+		}
+	}
 	if version >= 14 {
 		var invalid int
 		if err := db.QueryRowContext(ctx, "SELECT count(*) FROM music_queue_order WHERE position<0 OR position IS NULL").Scan(&invalid); err != nil {
@@ -194,4 +199,15 @@ func ValidateSnapshot(ctx context.Context, path string) error {
 		}
 	}
 	return nil
+}
+
+// validatePlaylistSnapshot also rejects databases claiming the migration
+// version without the corresponding tables.
+func validatePlaylistSnapshot(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `SELECT p.owner_id,p.title,p.recipient_id,p.group_id,i.position,a.url
+ FROM playlists p CROSS JOIN playlist_items i CROSS JOIN alternate_links a LIMIT 0`)
+	if err != nil {
+		return err
+	}
+	return rows.Close()
 }

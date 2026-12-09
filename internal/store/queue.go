@@ -108,6 +108,13 @@ func (s *Store) MoveQueue(ctx context.Context, viewer, mediaID int64, move Queue
 	} else {
 		queue[index], queue[next] = queue[next], queue[index]
 	}
+	if err := saveQueueOrder(ctx, tx, viewer, queue); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func saveQueueOrder(ctx context.Context, tx *sql.Tx, viewer int64, queue []QueueItem) error {
 	for position, item := range queue {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO music_queue_order(position,user_id,media_id) VALUES(?,?,?)
 			ON CONFLICT(media_id,user_id) DO UPDATE SET position=excluded.position`,
@@ -115,5 +122,5 @@ func (s *Store) MoveQueue(ctx context.Context, viewer, mediaID int64, move Queue
 			return err
 		}
 	}
-	return tx.Commit()
+	return nil
 }

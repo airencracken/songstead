@@ -5,12 +5,13 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
+	"strings"
 
 	"github.com/airencracken/comfylib/navigation"
-	"strconv"
 )
 
-var browseAnchor = regexp.MustCompile(`^(recommendation|song|activity|recent-comment)-[1-9][0-9]{0,18}$`)
+var browseAnchor = regexp.MustCompile(`^(recommendation|song|activity|recent-comment|track)-[1-9][0-9]{0,18}$`)
 
 func browseReturn(raw string) (path, label string) {
 	back := navigation.Local(raw)
@@ -32,7 +33,12 @@ func browseReturn(raw string) (path, label string) {
 	case "/search":
 		label = "search"
 	default:
-		return "", ""
+		rawID, isPlaylist := strings.CutPrefix(back.Path, "/playlists/")
+		id, err := strconv.ParseInt(rawID, 10, 64)
+		if !isPlaylist || err != nil || id < 1 || strconv.FormatInt(id, 10) != rawID {
+			return "", ""
+		}
+		label = "the playlist"
 	}
 	if back.Fragment != "" && !browseAnchor.MatchString(back.Fragment) {
 		back.Fragment, back.RawFragment = "", ""

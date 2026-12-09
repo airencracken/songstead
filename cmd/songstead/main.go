@@ -59,6 +59,7 @@ Usage:
   songstead set-role --username NAME --role owner|member [--data-dir DIRECTORY]
   songstead backup --output FILE [--data-dir ./data]
   songstead restore --input FILE [--data-dir NEW_DIRECTORY]
+  songstead rehearse-restore --input FILE [--scratch-dir DIRECTORY] [--max-bytes BYTES]
   songstead --version
   songstead help [COMMAND]
 
@@ -104,7 +105,7 @@ func runWithPaths(ctx context.Context, args []string, in io.Reader, out io.Write
 		return err
 	}
 	if command == "help" || command == "--help" || command == "-h" {
-		if command == "help" && len(args) == 1 && (commandDescriptions[args[0]] != "" || args[0] == "sandbox" || args[0] == "version") {
+		if command == "help" && len(args) == 1 && (commandDescriptions[args[0]] != "" || args[0] == "sandbox" || args[0] == "version" || args[0] == "rehearse-restore") {
 			return runWithPaths(ctx, []string{args[0], "--help"}, in, out, paths)
 		}
 		if len(args) != 0 {
@@ -112,6 +113,9 @@ func runWithPaths(ctx context.Context, args []string, in io.Reader, out io.Write
 		}
 		_, err := io.WriteString(out, help)
 		return err
+	}
+	if command == "rehearse-restore" {
+		return rehearseRestore(ctx, args, out)
 	}
 	if command == "sandbox" {
 		return runSandbox(ctx, args, out)

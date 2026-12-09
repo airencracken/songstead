@@ -42,15 +42,16 @@ Backups do not include service configuration; keep that separately.
 Copy completed snapshots to another machine. Local copies do not survive a lost
 disk, and they contain password hashes and private data.
 
-To test a restore, compare the archive's `sha256sum` with `manifest.json`, then
-extract into a new private directory:
+Test an automatic backup with the Comfylib rehearsal command, or use
+Songstead directly with a manual SQLite snapshot:
 
 ```sh
-umask 077
-mkdir /private/restore-drill
-tar -xf /private/backups/SNAPSHOT/snapshot.tar.zst -C /private/restore-drill
-songstead restore --input /private/restore-drill/songstead.db --data-dir /private/songstead-restored
+comfy-rehearse-restore --app songstead --backup /private/backups/SNAPSHOT
+songstead rehearse-restore --input /private/backups/songstead.db
 ```
 
-Use `snapshot.tar.gz` for gzip copies. Never extract over a running data
-directory. The restore target must be empty.
+Both commands apply migrations to a disposable private copy and check that
+the upgraded database can be read. Run as an account that can read the backup.
+Use `--scratch-dir` to choose a filesystem with room for the temporary copies.
+For permanent recovery, use `songstead restore` with an empty private data
+directory. Stop the service before pointing it at the restored directory.

@@ -1,5 +1,29 @@
 [
   {
+    "name": "shared playlists keep the original audience of each track",
+    "file": "internal/store/playlists.go",
+    "before": "WHERE i.playlist_id=? AND `+visible+` ORDER BY",
+    "after": "WHERE i.playlist_id=? AND (? > 0 AND ? > 0 AND ? > 0) ORDER BY",
+    "package": "./internal/web",
+    "run": "^TestPlaylistsKeepRecommendationAudiences$"
+  },
+  {
+    "name": "queue failures roll back every playlist addition",
+    "file": "internal/store/playlists.go",
+    "before": "if err := saveQueueOrder(ctx, tx, viewer, queue); err != nil {\n\t\treturn err",
+    "after": "if err := saveQueueOrder(ctx, tx, viewer, queue); err != nil {\n\t\t_ = tx.Commit()\n\t\treturn err",
+    "package": "./internal/store",
+    "run": "^TestPlaylistReorderAndEnqueueAreAtomic$"
+  },
+  {
+    "name": "alternate links accept only normal web URLs",
+    "file": "internal/store/alternate_links.go",
+    "before": "if _, err := media.Parse(raw); err != nil {",
+    "after": "if _, err := media.Parse(raw); err != nil && len(raw) == 0 {",
+    "package": "./internal/web",
+    "run": "^TestListeningLinksFollowRecommendationAccess$"
+  },
+  {
     "name": "moving a track first preserves the rest of the queue",
     "file": "internal/store/queue.go",
     "before": "copy(queue[1:index+1], queue[:index])",

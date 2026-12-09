@@ -20,6 +20,7 @@
   <script src="/static/htmx.min.js" defer></script>
   <script src="/static/feedback.js" defer></script>
   <script src="/static/music.js" defer></script>
+  <script src="/static/playlists.js" defer></script>
   <script src="/static/comfyware/timezone.js" defer></script>
 </head>
 <body hx-boost="true" hx-history="false">
@@ -31,6 +32,7 @@
       {{if .User}}
       <a href="/shelf" {{if and (eq .View "list") (not .History) (not .Recent)}}aria-current="page"{{end}}>Shelf</a>
       <a href="/queue" {{if eq .View "queue"}}aria-current="page"{{end}}>Listening queue</a>
+      <a href="/playlists" {{if or (eq .View "playlists") (eq .View "playlist")}}aria-current="page"{{end}}>Playlists</a>
       <a href="/recent" {{if .Recent}}aria-current="page"{{end}}>Recent</a>
       <a href="/history" {{if .History}}aria-current="page"{{end}}>History</a>
       <a href="/search" {{if eq .View "search"}}aria-current="page"{{end}}>Search</a>
@@ -52,6 +54,8 @@
     {{if eq .View "login"}}{{template "login" .}}{{end}}
     {{if eq .View "list"}}{{template "list" .}}{{end}}
     {{if eq .View "queue"}}{{template "queue" .}}{{end}}
+    {{if eq .View "playlists"}}{{template "playlists" .}}{{end}}
+    {{if eq .View "playlist"}}{{template "playlist" .}}{{end}}
     {{if eq .View "search"}}{{template "search" .}}{{end}}
     {{if eq .View "delete-post"}}{{template "delete-post" .}}{{end}}
     {{if eq .View "recent-comments"}}{{template "recent-comments" .}}{{end}}

@@ -28,6 +28,12 @@ Current release: 0.21.0. See the [changelog](CHANGELOG.md).
   **Up next** shows the first track. **Mark listened** clears it from the queue
   and moves the next track up. You can find it in **History** with your
   notes, rating and like intact. Personal entries are visible only to you.
+- Create a private playlist and add music from any recommendation you can open.
+  Drag tracks or use the Up and Down buttons to reorder them. Share a playlist
+  with a friend or group from its settings. Listeners only see tracks they
+  already have access to, and can add the ordered list to their own queue.
+- On music you shared, use **Other ways to listen** to add links to the same
+  recording on different services.
 - Comment on a recommendation, mark moments in a recording, and hide
   timestamped comments until you reach that point.
 - Search titles, artists, genres, tags and messages you can see.

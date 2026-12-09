@@ -4,6 +4,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/airencracken/comfylib/memberprofile"
 )
@@ -16,7 +17,21 @@ type ExportDiscussion struct {
 	MediaID int64
 	URL     string
 }
+type ExportPlaylist struct {
+	Title             string  `json:"title"`
+	RecipientID       int64   `json:"recipient_id,omitempty"`
+	GroupID           int64   `json:"group_id,omitempty"`
+	RecommendationIDs []int64 `json:"recommendation_ids"`
+}
+
+type ExportAlternateLink struct {
+	RecommendationID int64  `json:"recommendation_id"`
+	URL              string `json:"url"`
+}
+
 type Archive struct {
+	Playlists            []ExportPlaylist      `json:"playlists,omitempty"`
+	AlternateLinks       []ExportAlternateLink `json:"alternate_links,omitempty"`
 	Biography            memberprofile.Profile `json:"profile_details"`
 	Profile              Profile               `json:"profile"`
 	DiscoveryPreferences DiscoveryPreferences  `json:"discovery_preferences"`
@@ -180,5 +195,55 @@ func (s *Store) Export(ctx context.Context, user User) (Archive, error) {
 	if err != nil {
 		return archive, err
 	}
+	archive.Playlists, err = exportPlaylists(ctx, tx, user.ID)
+	if err != nil {
+		return archive, err
+	}
+	archive.AlternateLinks, err = exportAlternateLinks(ctx, tx, user.ID)
+	if err != nil {
+		return archive, err
+	}
 	return archive, tx.Commit()
+}
+
+func exportPlaylists(ctx context.Context, tx *sql.Tx, user int64) ([]ExportPlaylist, error) {
+	lists, err := readPlaylists(ctx, tx, user, true)
+	if err != nil {
+		return nil, err
+	}
+	var out []ExportPlaylist
+	for _, list := range lists {
+		playlist, err := readPlaylist(ctx, tx, user, list.ID, true)
+		if err != nil {
+			return nil, err
+		}
+		item := ExportPlaylist{
+			Title: playlist.Title, RecipientID: playlist.RecipientID, GroupID: playlist.GroupID,
+			RecommendationIDs: make([]int64, 0, len(playlist.Items)),
+		}
+		for _, track := range playlist.Items {
+			item.RecommendationIDs = append(item.RecommendationIDs, track.RecommendationID)
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+func exportAlternateLinks(ctx context.Context, tx *sql.Tx, user int64) ([]ExportAlternateLink, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT r.id,a.url FROM alternate_links a
+ JOIN recommendations r ON r.id=a.recommendation_id JOIN recommendation_destinations d ON d.recommendation_id=r.id
+ WHERE r.sender_id=? AND `+visible+` ORDER BY r.id,a.id`, user, user, user, user)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ExportAlternateLink
+	for rows.Next() {
+		var link ExportAlternateLink
+		if err := rows.Scan(&link.RecommendationID, &link.URL); err != nil {
+			return nil, err
+		}
+		out = append(out, link)
+	}
+	return out, rows.Err()
 }

@@ -1,0 +1,109 @@
+{{define "playlists"}}
+<div class="page-head"><h1>Playlists</h1></div>
+<section class="panel">
+  <form method="post" action="/playlists" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>New playlist name<input name="title" maxlength="120" required></label>
+    <button class="button" type="submit">Create private playlist</button>
+  </form>
+</section>
+{{if .Playlists}}
+<ul class="playlist-index">{{range .Playlists}}
+  <li class="panel"><a href="/playlists/{{.ID}}">{{.Title}}</a>
+    <small class="muted">{{if eq .OwnerID $.User.ID}}{{if or .RecipientID .GroupID}}Shared by you{{else}}Private{{end}}{{else}}Shared by {{.Owner}}{{end}}</small></li>
+{{end}}</ul>
+{{else}}<p class="muted">Create a playlist, then add tracks from their recommendation pages.</p>{{end}}
+{{end}}
+
+{{define "playlist"}}
+<a href="/playlists">All playlists</a>
+<div class="page-head"><div><h1>{{.Playlist.Title}}</h1>
+{{if eq .Playlist.OwnerID .User.ID}}<p class="muted">{{if or .Playlist.RecipientID .Playlist.GroupID}}Shared playlist{{else}}Private playlist{{end}}</p>{{else}}<p class="muted">Shared by {{.Playlist.Owner}}</p>{{end}}</div>
+{{if .Playlist.Items}}<form method="post" action="/playlists/{{.Playlist.ID}}/queue">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <button class="button primary" type="submit">Add playlist to queue</button>
+</form>{{end}}</div>
+
+{{if eq .Playlist.OwnerID .User.ID}}
+<details class="panel playlist-settings"><summary>Playlist settings</summary>
+  <form method="post" action="/playlists/{{.Playlist.ID}}/settings" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>Name<input name="title" value="{{.Playlist.Title}}" maxlength="120" required></label>
+    <label for="playlist-audience">Share with</label><select id="playlist-audience" name="audience">
+      <option value="personal" {{if not (or .Playlist.RecipientID .Playlist.GroupID)}}selected{{end}}>Only me</option>
+      {{if .Users}}<optgroup label="Friends">{{range .Users}}<option value="person:{{.ID}}" {{if eq .ID $.Playlist.RecipientID}}selected{{end}}>{{.Username}}</option>{{end}}</optgroup>{{end}}
+      {{if .Groups}}<optgroup label="Groups">{{range .Groups}}<option value="group:{{.ID}}" {{if eq .ID $.Playlist.GroupID}}selected{{end}}>{{.Name}}</option>{{end}}</optgroup>{{end}}
+    </select>
+    <p class="muted">People only see tracks from recommendations they can already open.</p>
+    <button class="button" type="submit">Save playlist settings</button>
+  </form>
+  <details class="playlist-delete"><summary>Delete this playlist</summary>
+    <form method="post" action="/playlists/{{.Playlist.ID}}/delete">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit">Delete playlist</button>
+    </form>
+  </details>
+</details>
+{{end}}
+
+{{if .Playlist.Items}}
+<ol id="playlist-tracks" class="playlist-tracks"{{if eq .Playlist.OwnerID .User.ID}} data-playlist-order{{end}}>
+  {{range $index, $track := .Playlist.Items}}<li class="panel playlist-track" id="track-{{.RecommendationID}}" data-playlist-track>
+    <div class="playlist-track-title">
+      {{if eq $.Playlist.OwnerID $.User.ID}}<span class="playlist-grip" draggable="true" aria-hidden="true" title="Drag to reorder">::</span>{{end}}
+      <div><strong><a href="{{recommendationLink .RecommendationID (printf "/playlists/%d#track-%d" $.Playlist.ID .RecommendationID)}}">{{.Title}}</a></strong>{{if .Artist}}<br><small class="muted">{{.Artist}}</small>{{end}}</div>
+    </div>
+    <div class="playlist-actions">
+      <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" hx-boost="false">Open music</a>
+      {{if eq $.Playlist.OwnerID $.User.ID}}
+      <form method="post" data-playlist-move action="/playlists/{{$.Playlist.ID}}/items/{{.RecommendationID}}/move" hx-boost="false">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <input type="hidden" name="target" value="">
+        <input type="hidden" name="direction" value="" disabled>
+        <button type="submit" name="direction" value="up" aria-label="Move {{.Title}} up" {{if eq $index 0}}disabled{{end}}>Up</button>
+        <button type="submit" name="direction" value="down" aria-label="Move {{.Title}} down" {{if eq $index $.PlaylistLast}}disabled{{end}}>Down</button>
+      </form>
+      <form method="post" action="/playlists/{{$.Playlist.ID}}/items/{{.RecommendationID}}/remove">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button type="submit" aria-label="Remove {{.Title}} from this playlist">Remove</button>
+      </form>
+      {{end}}
+    </div>
+  </li>{{end}}
+</ol>
+{{else}}<p class="muted">{{if eq .Playlist.OwnerID .User.ID}}Add tracks from their recommendation pages.{{else}}There are no tracks you can open in this playlist.{{end}}</p>{{end}}
+{{end}}
+
+{{define "playlist-picker"}}
+<details class="playlist-picker" id="playlist-picker" {{if eq .Notice "Added to your playlist."}}open{{end}}><summary>Add to playlist</summary>
+{{if .Playlists}}
+  <form method="post" action="/recommendations/{{.Item.ID}}/playlists" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="return_to" value="{{.ReturnTo}}">
+    <label for="playlist-selection">Playlist</label><select id="playlist-selection" name="playlist" required>{{range .Playlists}}<option value="{{.ID}}">{{.Title}}</option>{{end}}</select>
+    <button type="submit">Add track</button>
+  </form>
+{{else}}<p><a href="/playlists">Create a playlist</a> to start saving tracks.</p>{{end}}
+</details>
+{{end}}
+
+{{define "alternate-links"}}
+{{if or .AlternateLinks (eq .Item.SenderID .User.ID)}}
+<details class="playlist-picker" id="alternate-links" {{if eq .Notice "Listening links updated."}}open{{end}}><summary>Other ways to listen</summary>
+  {{if .AlternateLinks}}<ul>{{range .AlternateLinks}}<li class="playlist-actions">
+    <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" hx-boost="false">Open on {{.Service}}</a>
+    {{if eq $.Item.SenderID $.User.ID}}<form method="post" action="/recommendations/{{$.Item.ID}}/alternate-links/{{.ID}}/remove">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <input type="hidden" name="return_to" value="{{$.ReturnTo}}">
+      <button type="submit" aria-label="Remove link to {{.Service}}">Remove</button>
+    </form>{{end}}
+  </li>{{end}}</ul>{{end}}
+  {{if eq .Item.SenderID .User.ID}}<form method="post" action="/recommendations/{{.Item.ID}}/alternate-links" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="return_to" value="{{.ReturnTo}}">
+    <label>Another link to the same recording<input type="url" name="url" required maxlength="4096"></label>
+    <button type="submit">Add listening link</button>
+  </form>{{end}}
+</details>
+{{end}}
+{{end}}

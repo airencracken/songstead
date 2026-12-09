@@ -250,6 +250,55 @@ with sqlite3.connect(Path(sys.argv[1])/'songstead.db') as db:
   check(await native.locator(':target').getByText('Up next', {exact:true}).isVisible(),'Moving from search brings the track to the front');
 
 
+  await alice.goto(base+'/playlists');
+  await alice.getByLabel('New playlist name').fill('Evening listening');
+  await act(alice.getByRole('button',{name:'Create private playlist'}),'click');
+  await alice.waitForURL(/\/playlists\/\d+$/);
+  const playlistURL = alice.url();
+  for (const path of [favorite,plain]) {
+    await alice.goto(base+path);
+    await alice.getByText('Add to playlist',{exact:true}).click();
+    await alice.getByLabel('Playlist',{exact:true}).selectOption({label:'Evening listening'});
+    await act(alice.getByRole('button',{name:'Add track'}),'click');
+    await alice.waitForURL(url => url.searchParams.get('saved')==='playlist');
+  }
+  await alice.goto(playlistURL);
+  const playlistTracks = alice.locator('#playlist-tracks .playlist-track');
+  assert.deepEqual(await playlistTracks.locator('strong').allTextContents(), ['Porchlight sessions','Guitars after rain']);
+  const firstTrack = await playlistTracks.first().boundingBox();
+  await playlistTracks.nth(1).locator('.playlist-grip').dragTo(playlistTracks.first(), {
+    targetPosition:{x:Math.min(30,firstTrack.width/2),y:12},
+  });
+  await alice.waitForURL(url => url.hash.startsWith('#track-'));
+  assert.deepEqual(await playlistTracks.locator('strong').allTextContents(), ['Guitars after rain','Porchlight sessions']);
+  check(true,'Dragging a playlist track persists its new order');
+
+  const noScriptOwner = await session('alice',false);
+  await noScriptOwner.goto(playlistURL);
+  await noScriptOwner.getByRole('button',{name:'Move Porchlight sessions up',exact:true}).click();
+  await noScriptOwner.waitForURL(url => url.hash.startsWith('#track-'));
+  assert.deepEqual(await noScriptOwner.locator('#playlist-tracks strong').allTextContents(),['Porchlight sessions','Guitars after rain']);
+  check(true,'Keyboard and no-script playlist ordering persists');
+  await noScriptOwner.context().close();
+
+  await alice.goto(playlistURL);
+  await alice.getByText('Playlist settings',{exact:true}).click();
+  await alice.getByLabel('Share with').selectOption({label:'bobby'});
+  await act(alice.getByRole('button',{name:'Save playlist settings'}),'click');
+  await alice.getByText('Shared playlist',{exact:true}).waitFor();
+  await bobby.goto(playlistURL);
+  check(await bobby.getByRole('heading',{name:'Evening listening'}).isVisible(),'Friend can open the shared playlist');
+  await act(bobby.getByRole('button',{name:'Add playlist to queue'}),'click');
+  await bobby.waitForURL('**/queue');
+  await alice.goto(base+favorite);
+  await alice.getByText('Other ways to listen',{exact:true}).click();
+  await alice.getByLabel('Another link to the same recording').fill('https://music.apple.com/us/album/porchlight');
+  await act(alice.getByRole('button',{name:'Add listening link'}),'click');
+  await alice.waitForURL(url=>url.searchParams.get('saved')==='alternate');
+  await bobby.goto(base+favorite);
+  await bobby.getByText('Other ways to listen',{exact:true}).click();
+  check(await bobby.locator('#alternate-links a[href="https://music.apple.com/us/album/porchlight"]').isVisible(),'Recipient can choose a different service');
+
   // Only Songstead accounts are provisioned here. Local/Both must let these
   // members participate, while Witmoot mode requires its separate account.
   await bobby.goto(base+favorite);
