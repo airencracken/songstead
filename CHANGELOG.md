@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.22.0
+
+Create private playlists, drag tracks into order, and share a playlist with a friend or group. Listeners can open tracks they already have permission to see and append the playlist to their queue. Music recommendations can include alternate links to the same recording.
+
+Run `songstead rehearse-restore` to check a backup through the restore and upgrade process. Back up your data directory before upgrading to schema 15.
+
+This release uses Comfylib 0.13.0.
+
 ## 0.21.0
 
 Move a track to the top from anywhere in the listening queue, including search results.
