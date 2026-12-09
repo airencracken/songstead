@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.22.0
+## 0.22.1
 
 Create private playlists, drag tracks into order, and share a playlist with a friend or group. Listeners can open tracks they already have permission to see and append the playlist to their queue. Music recommendations can include alternate links to the same recording.
 
