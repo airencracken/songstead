@@ -592,6 +592,40 @@ with sqlite3.connect(Path(sys.argv[1])/'songstead.db') as db:
       assert.deepEqual(result.violations.map(v=>({id:v.id,nodes:v.nodes.length})),[],`Accessibility on ${route} at ${width}`); checks++;
     }
   }
+  // Monthly look back: this month so far holds the music alice shared above;
+  // last month is empty. Check both at phone, tablet and desktop widths.
+  await bobby.goto(`${base}/look-back`);
+  const thisMonth = await bobby.locator('#look-back-month').getAttribute('max');
+  check(/^\d{4}-\d{2}$/.test(thisMonth), 'The month picker offers this month');
+  for (const theme of ['light','dark']) {
+    await act(bobby.getByLabel('Color theme',{exact:true}), 'selectOption', theme);
+    for (const width of [320,390,768,1280]) {
+      await bobby.setViewportSize({width,height:1000});
+      for (const route of [`/look-back?month=${thisMonth}`,'/look-back']) {
+        await bobby.goto(base+route);
+        check(await bobby.locator('h1').count()===1, `One month heading on ${route}`);
+        check(await bobby.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`No overflow on ${route} at ${width} in ${theme}`);
+        const audit=await new AxeBuilder({page:bobby}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+        assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.length})),[],`Accessibility on ${route} at ${width} in ${theme}`); checks++;
+        if (process.env.SONGSTEAD_SCREENSHOT_DIR && (width===320 || width===1280)) {
+          await mkdir(process.env.SONGSTEAD_SCREENSHOT_DIR,{recursive:true});
+          const name=`look-back-${route.includes('month=')?'month':'empty'}-${width}-${theme}.png`;
+          await bobby.screenshot({path:resolve(process.env.SONGSTEAD_SCREENSHOT_DIR,name),fullPage:true});
+        }
+      }
+    }
+  }
+  await bobby.goto(`${base}/look-back?month=${thisMonth}`);
+  check(await bobby.getByRole('heading',{name:/Everything from/}).count()===1,'This month lists its music');
+  check(await bobby.locator('.look-back-row').count()>0,'Look back rows render');
+  await act(bobby.getByRole('link',{name:'Shared with everyone',exact:true}),'click');
+  await bobby.waitForFunction(()=>location.search.includes('audience=everyone'));
+  check(await bobby.locator('[aria-current="true"]',{hasText:'Shared with everyone'}).count()===1,'The audience choice is marked');
+  await act(bobby.locator('.look-back-row h3 a').first(),'click');
+  await bobby.waitForURL(/\/recommendations\/\d+/);
+  check(await bobby.getByRole('link',{name:/your look back/}).count()>0,'A recommendation leads back to the look back');
+  await act(bobby.getByLabel('Color theme',{exact:true}), 'selectOption', 'light');
+  await bobby.setViewportSize({width:1280,height:1000});
   if (process.env.SONGSTEAD_SCREENSHOT_DIR) {
     await mkdir(process.env.SONGSTEAD_SCREENSHOT_DIR,{recursive:true});
     await bobby.goto(`${base}/recent?layout=tiles&discovery=all`);

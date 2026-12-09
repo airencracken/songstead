@@ -36,6 +36,11 @@ Current release: 0.22.1. See the [changelog](CHANGELOG.md).
   recording on different services.
 - Comment on a recommendation, mark moments in a recording, and hide
   timestamped comments until you reach that point.
+- Open **Look back** from Recent to see a month of music friends shared with
+  you: the most talked about, what you kept, artists new to you, and
+  everything else. Pick any earlier month or one audience. Recent offers last
+  month's look back during the first week of a month. Months follow your
+  display time zone, and only your own listening status and likes appear.
 - Search titles, artists, genres, tags and messages you can see.
 - Edit or delete your own posts, keep a short profile, and export your history.
 

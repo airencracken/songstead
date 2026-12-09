@@ -311,3 +311,39 @@ section.panel > p > a { overflow-wrap: anywhere; }
 .playlist-dragging { opacity: .55; }
 .playlist-drop-before { box-shadow: 0 -3px currentColor; }
 .playlist-drop-after { box-shadow: 0 3px currentColor; }
+
+/* Monthly look back. The month name is the page's one large element; the
+   ranking is numbered because it is an ordered list of most comments. */
+.look-back { display: flex; flex-direction: column; gap: 1.5rem; max-width: 52rem; }
+.look-back-head h1 { margin: 0; font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.look-back-summary { margin: .6rem 0 .25rem; font-size: 1.2rem; }
+.look-back-head .muted { max-width: 60ch; margin: 0; }
+.look-back-months { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.look-back-picker { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin: 0; }
+.look-back-picker label { display: flex; flex-direction: column; gap: .2rem; color: var(--comfy-muted); font-size: var(--text-meta); }
+.look-back-picker input { width: auto; min-width: 0; max-width: 100%; }
+.look-back-audience > div { flex-wrap: wrap; gap: .35rem; }
+.look-back-audience .button, .look-back-audience .button:first-child, .look-back-audience .button:last-child { border-left-width: 1px; border-left-style: solid; border-radius: 7px; }
+.look-back-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem; background: var(--soft); border-left: 4px solid var(--comfy-accent); border-radius: var(--comfy-radius-small); }
+.look-back-prompt p { flex: 1 1 22rem; margin: 0; }
+.look-back-section h2 { margin: 0 0 .25rem; }
+.look-back-section > .muted { margin: 0 0 .75rem; }
+.look-back-rows, .look-back-artists { display: flex; flex-direction: column; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.look-back-ranked { display: flex; flex-direction: column; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; counter-reset: look-back; }
+.look-back-ranked li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .6rem .9rem .6rem .5rem; background: var(--comfy-raised); border: 1px solid var(--comfy-border); border-radius: var(--comfy-radius-small); counter-increment: look-back; }
+.look-back-ranked li::before { content: counter(look-back); color: var(--comfy-accent); font-size: 1.6rem; font-weight: var(--comfy-heading-weight); text-align: center; font-variant-numeric: tabular-nums; }
+.look-back-count { margin: 0; color: var(--comfy-muted); font-size: var(--text-meta); white-space: nowrap; }
+.look-back-rows li, .look-back-artists li { padding: .6rem .9rem; background: var(--comfy-raised); border: 1px solid var(--comfy-border); border-radius: var(--comfy-radius-small); }
+.look-back-artist { margin: 0 0 .35rem; font-size: 1.15rem; font-weight: var(--comfy-heading-weight); overflow-wrap: anywhere; }
+.look-back-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: .85rem; }
+.look-back-row h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.look-back-row p { margin: .1rem 0 0; overflow-wrap: anywhere; }
+.look-back-row .muted { font-size: var(--text-meta); }
+.look-back-artwork img { display: block; width: 64px; height: 48px; object-fit: cover; border-radius: 6px; }
+.look-back-mine { display: block; color: var(--comfy-text); }
+@media (max-width: 480px) {
+  .look-back-ranked li { grid-template-columns: 1.75rem minmax(0, 1fr); }
+  .look-back-count { grid-column: 2; }
+  .look-back-row { grid-template-columns: 48px minmax(0, 1fr); gap: .6rem; }
+  .look-back-artwork img { width: 48px; height: 36px; }
+}

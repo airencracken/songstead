@@ -1,0 +1,40 @@
+{{define "look-back"}}{{$m := .Month}}{{$lb := .LookBack}}
+<div class="look-back">
+<header class="look-back-head">
+  <h1>{{$m.Label}}{{if $m.Current}} so far{{end}}</h1>
+  <p class="look-back-summary">{{if $lb.Total}}{{$lb.Total}} {{if eq $lb.Total 1}}recommendation{{else}}recommendations{{end}} from {{$lb.Friends}} {{if eq $lb.Friends 1}}friend{{else}}friends{{end}}{{if $m.AudienceLabel}}, {{$m.AudienceLabel}}{{end}}.{{else}}A quiet month{{if $m.AudienceLabel}} {{$m.AudienceLabel}}{{end}}.{{end}}</p>
+  <p class="muted">Music your friends shared that you can see, by their date in your time zone. Only you see this page, and the listening status and likes here are yours.</p>
+</header>
+<nav class="look-back-months" aria-label="Months">
+  {{if $m.Previous}}<a class="button" href="{{lookBackURL $m.Previous $m.Audience 0}}" rel="prev">Earlier month</a>{{end}}
+  <form method="get" action="/look-back" class="look-back-picker">
+    <label for="look-back-month">Month<input id="look-back-month" type="month" name="month" value="{{$m.Value}}" min="{{$m.Earliest}}" max="{{$m.Latest}}" required></label>
+    {{if $m.Audience}}<input type="hidden" name="audience" value="{{$m.Audience}}">{{end}}
+    <button type="submit">Show month</button>
+  </form>
+  {{if $m.Next}}<a class="button" href="{{lookBackURL $m.Next $m.Audience 0}}" rel="next">Later month</a>{{end}}
+</nav>
+<fieldset class="view-switch look-back-audience"><legend>From</legend><div>
+  <a class="button" href="{{lookBackURL $m.Value "" 0}}" {{if eq $m.Audience ""}}aria-current="true"{{end}}>All audiences</a>
+  <a class="button" href="{{lookBackURL $m.Value "everyone" 0}}" {{if eq $m.Audience "everyone"}}aria-current="true"{{end}}>Shared with everyone</a>
+  <a class="button" href="{{lookBackURL $m.Value "direct" 0}}" {{if eq $m.Audience "direct"}}aria-current="true"{{end}}>Sent to you</a>
+  {{range .Groups}}{{$value := printf "group-%d" .ID}}<a class="button" href="{{lookBackURL $m.Value $value 0}}" {{if eq $m.Audience $value}}aria-current="true"{{end}}>{{.Name}}</a>{{end}}
+</div></fieldset>
+{{if $lb.Total}}
+{{if $lb.Talked}}<section class="look-back-section" aria-labelledby="look-back-talked"><h2 id="look-back-talked">Most talked about</h2>
+<ol class="look-back-ranked">{{range $lb.Talked}}<li>{{template "look-back-row" (lookBackRow .Recommendation $.ReturnTo false)}}<p class="look-back-count">{{.Comments}} {{if eq .Comments 1}}comment{{else}}comments{{end}}</p></li>{{end}}</ol></section>{{end}}
+{{if $lb.Kept}}<section class="look-back-section" aria-labelledby="look-back-kept"><h2 id="look-back-kept">What you kept</h2><p class="muted">Songs you saved, marked to revisit or liked.</p>
+<ul class="look-back-rows">{{range $lb.Kept}}<li>{{template "look-back-row" (lookBackRow . $.ReturnTo false)}}</li>{{end}}</ul></section>{{end}}
+{{if $lb.NewArtists}}<section class="look-back-section" aria-labelledby="look-back-artists"><h2 id="look-back-artists">New artists</h2><p class="muted">Artists you had not seen recommended here before {{$m.Name}}.</p>
+<ul class="look-back-artists">{{range $lb.NewArtists}}<li><p class="look-back-artist">{{.Artist}}</p>{{template "look-back-row" (lookBackRow . $.ReturnTo false)}}</li>{{end}}</ul></section>{{end}}
+<section class="look-back-section" aria-labelledby="look-back-all"><h2 id="look-back-all">Everything from {{$m.Name}}</h2>
+<ul class="look-back-rows">{{range $lb.All}}<li>{{template "look-back-row" (lookBackRow . $.ReturnTo true)}}</li>{{end}}</ul>
+<nav class="pagination" aria-label="Look back pages">{{if $m.HasEarlier}}<a href="{{lookBackPage $m $m.Earlier}}">Newer recommendations</a>{{end}}{{if $lb.HasMore}}<a href="{{lookBackPage $m $m.NextOffset}}">Older recommendations</a>{{end}}</nav>
+</section>
+{{else}}<div class="empty"><img src="/static/jukebox.png" width="120" height="120" alt=""><h2>Nothing from friends in {{$m.Name}}{{if $m.AudienceLabel}} {{$m.AudienceLabel}}{{end}}.</h2><p>{{if $m.Previous}}<a href="{{lookBackURL $m.Previous $m.Audience 0}}">Look at an earlier month</a> or <a href="/recommendations/new">share something yourself</a>.{{else}}When friends share music with you, each month gathers here. <a href="/recommendations/new">Share music</a> to get things started.{{end}}</p></div>{{end}}
+</div>{{end}}
+{{define "look-back-row"}}<article class="look-back-row"{{if .Anchor}} id="recommendation-{{.ID}}"{{end}}>{{$link := recommendationLink .ID (listAnchor .Back (printf "recommendation-%d" .ID))}}{{if not .Anchor}}{{$link = recommendationLink .ID .Back}}{{end}}
+<a class="look-back-artwork" href="{{$link}}" hx-boost="false" tabindex="-1" aria-hidden="true">{{if .HasArtwork}}<img src="/recommendations/{{.ID}}/thumbnail" width="64" height="48" alt="" loading="lazy">{{else}}<img class="artwork-placeholder" src="/static/jukebox.png" width="64" height="48" alt="" loading="lazy">{{end}}</a>
+<div><h3><a href="{{$link}}" hx-boost="false">{{.Title}}</a></h3>{{if .Artist}}<p>{{.Artist}}</p>{{end}}
+<p class="muted">From {{.Sender}}{{if eq .Visibility "members"}}, shared with everyone here{{else if .Group}}, in {{.Group}}{{else}}, to you{{end}}, <time datetime="{{isoDate .CreatedAt}}">{{date .CreatedAt}}</time>{{if or .Liked (ne .Listening "unheard")}}<span class="look-back-mine"> Yours: {{.Listening}}{{if .Liked}}, liked{{end}}</span>{{end}}</p></div>
+</article>{{end}}

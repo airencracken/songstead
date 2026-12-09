@@ -32,6 +32,8 @@ func browseReturn(raw string) (path, label string) {
 		label = "your listening queue"
 	case "/search":
 		label = "search"
+	case "/look-back":
+		label = "your look back"
 	default:
 		rawID, isPlaylist := strings.CutPrefix(back.Path, "/playlists/")
 		id, err := strconv.ParseInt(rawID, 10, 64)

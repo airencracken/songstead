@@ -10,3 +10,5 @@ CREATE INDEX IF NOT EXISTS group_members_user ON group_members(user_id, group_id
 CREATE INDEX IF NOT EXISTS recommendations_group ON recommendations(group_id, id) WHERE group_id IS NOT NULL;
 -- Comments a member wrote: history includes music you talked about.
 CREATE INDEX IF NOT EXISTS comments_author ON comments(author_id, recommendation_id);
+-- Recommendations by date: the monthly look back and its prompt on Recent.
+CREATE INDEX IF NOT EXISTS recommendations_created ON recommendations(created_at, id);

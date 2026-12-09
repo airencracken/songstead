@@ -32,6 +32,13 @@ sender edits them, along with title, artist and kind corrections. Edits and
 deletes check the author inside the write transaction. A post with timestamped
 comments keeps its music identity so the timestamps stay attached.
 
+The monthly look back reads recommendations from other members inside one
+month, bounded in the member's display time zone, through the same visibility
+check. Comment counts apply spoiler rules first. "New artists" compares only
+with earlier recommendations the member can see, so a private post to someone
+else never changes it. Only the member's own listening state and likes shape
+"What you kept".
+
 Discovery preferences filter Recent before pagination. Exclusions win over
 favorites. They never change access, the shelf or history.
 

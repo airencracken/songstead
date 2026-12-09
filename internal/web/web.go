@@ -66,6 +66,7 @@ type App struct {
 	previewFetch func(context.Context, string) (media.Metadata, error)
 	logins       *ratelimit.Window
 	previews     *ratelimit.Window
+	now          func() time.Time
 	monitor      *analytics.Monitor
 	problems     problem.Writer
 }
@@ -84,6 +85,10 @@ type bundle struct {
 	Items   []recommendationCard
 }
 type page struct {
+	LookBack       store.LookBack
+	Month          lookBackMonth
+	LookBackPrompt *lookBackMonth
+
 	Playlist       store.Playlist
 	Playlists      []store.Playlist
 	PlaylistLast   int
@@ -167,7 +172,12 @@ func New(s *store.Store, cfg Config) (*App, error) {
 		"browseURL":          browseURL,
 		"recommendationLink": recommendationLink,
 		"listAnchor":         navigation.Anchor,
-		"joinLabels":         func(values []string) string { return strings.Join(values, ", ") },
+		"lookBackURL":        lookBackURL,
+		"lookBackPage":       func(m lookBackMonth, offset int) template.URL { return lookBackURL(m.Value, m.Audience, offset) },
+		"lookBackRow": func(item store.Recommendation, back string, anchor bool) lookBackRow {
+			return lookBackRow{Recommendation: item, Back: back, Anchor: anchor}
+		},
+		"joinLabels": func(values []string) string { return strings.Join(values, ", ") },
 		"labelLink": func(kind, value string) string {
 			return "/recent?" + url.Values{kind: {value}, "discovery": {"all"}}.Encode()
 		},
@@ -192,6 +202,7 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	}
 	a := &App{store: s, config: cfg, templates: bound, dummyHash: dummy, logins: ratelimit.NewWindow(ratelimit.WindowConfig{Attempts: 20, Interval: 15 * time.Minute, Capacity: 10000}), previews: ratelimit.NewWindow(ratelimit.WindowConfig{Attempts: 6, Interval: time.Minute, Capacity: 10000})}
 	a.problems = problem.Writer{Layout: a.problemLayout}
+	a.now = time.Now
 	mux := http.NewServeMux()
 	static, err := fs.Sub(assets, "static")
 	if err != nil {
@@ -235,6 +246,7 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	mux.HandleFunc("GET /search", a.signedIn(a.search))
 	mux.HandleFunc("GET /recent", a.signedIn(a.recent))
 	mux.HandleFunc("GET /recent/comments", a.signedIn(a.recentComments))
+	mux.HandleFunc("GET /look-back", a.signedIn(a.lookBack))
 	mux.HandleFunc("GET /history", a.signedIn(a.history))
 	mux.HandleFunc("GET /recommendations/new", a.signedIn(a.newRecommendation))
 	mux.HandleFunc("POST /recommendations/new", a.signedIn(a.recommend))
@@ -638,6 +650,12 @@ func (a *App) list(w http.ResponseWriter, r *http.Request, history, recent bool)
 	}
 	if p.Liked && !recent {
 		p.Title = "Your liked songs"
+	}
+	if recent {
+		if p.LookBackPrompt, err = a.lookBackPrompt(r); err != nil {
+			a.fail(w, r, err)
+			return
+		}
 	}
 	p.AvailableGenres, p.AvailableTags, err = a.store.LabelChoices(r.Context(), state(r).User.ID, recent)
 	if err != nil {

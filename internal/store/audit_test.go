@@ -129,7 +129,7 @@ func TestMigrationRekeysSharedLinksWithoutMerging(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := s.db.Exec("DROP INDEX recommendations_media; DROP INDEX music_states_listening; DROP INDEX group_members_user; DROP INDEX recommendations_group; DROP INDEX comments_author; PRAGMA user_version=15"); err != nil {
+	if _, err := s.db.Exec("DROP INDEX recommendations_media; DROP INDEX music_states_listening; DROP INDEX group_members_user; DROP INDEX recommendations_group; DROP INDEX comments_author; DROP INDEX recommendations_created; PRAGMA user_version=15"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Close(); err != nil {
@@ -173,7 +173,7 @@ func TestMigrationRekeysSharedLinksWithoutMerging(t *testing.T) {
 	if !slices.Equal(recordings, []string{"https://example.org/song?si=keep", "https://soundcloud.com/a/b", "https://soundcloud.com/a/b?si=two", "https://soundcloud.com/c/d?si=x"}) {
 		t.Fatal("recordings were not re-keyed with their music", recordings)
 	}
-	for _, index := range []string{"recommendations_media", "music_states_listening", "group_members_user", "recommendations_group", "comments_author"} {
+	for _, index := range []string{"recommendations_media", "music_states_listening", "group_members_user", "recommendations_group", "comments_author", "recommendations_created"} {
 		var n int
 		if err := s.db.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='index' AND name=?", index).Scan(&n); err != nil || n != 1 {
 			t.Fatal("schema 16 index missing", index, err)

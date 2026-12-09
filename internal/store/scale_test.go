@@ -355,7 +355,31 @@ func queryPlan(t *testing.T, s *Store, query string, args ...any) string {
 	return out.String()
 }
 
-// scaleExtra times read paths added after the scale test was written.
+// scaleExtra times the monthly look back for last month and its prompt.
 func scaleExtra(t *testing.T, s *Store, viewer int64, now time.Time) []scaleTiming {
-	return nil
+	t.Helper()
+	ctx := context.Background()
+	current := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	start, end := current.AddDate(0, -1, 0).Unix(), current.Unix()
+	return []scaleTiming{
+		measure(t, "look back (last month)", 9, func() (int, error) {
+			lb, err := s.LookBack(ctx, LookBackQuery{Viewer: viewer, Start: start, End: end})
+			return lb.Total, err
+		}),
+		measure(t, "look back (last month, page 2)", 9, func() (int, error) {
+			lb, err := s.LookBack(ctx, LookBackQuery{Viewer: viewer, Start: start, End: end, Offset: 50})
+			return len(lb.All), err
+		}),
+		measure(t, "look back prompt on Recent", 9, func() (int, error) {
+			found, err := s.HasLookBack(ctx, viewer, start, end)
+			if found {
+				return 1, err
+			}
+			return 0, err
+		}),
+		measure(t, "look back earliest month", 9, func() (int, error) {
+			_, err := s.FirstLookBack(ctx, viewer)
+			return 1, err
+		}),
+	}
 }

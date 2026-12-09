@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Look back** shows a month of music friends shared with you: the most
+  talked about, what you kept, artists new to you, and everything else. Choose
+  an earlier month or one audience (shared with everyone, sent to you, or a
+  group). Recent offers last month's look back during the first week of a
+  month. Months follow your display time zone, and nobody else's listening
+  status, notes or likes are shown or used.
 - Recent, your shelf, history, liked songs and the listening queue stay quick
   on large instances. Opening Recent with 20,000 recommendations went from
   about 115 ms to under 20 ms in the new scale test (`make test-scale`).

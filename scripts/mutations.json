@@ -1086,5 +1086,141 @@
     "after": "\t\twhere += ` AND (? > 0 OR ? > 0)`",
     "package": "./internal/store",
     "run": "^TestReadPathsUseIndexes$"
+  },
+  {
+    "name": "look backs leave out the member's own posts",
+    "file": "internal/store/lookback.go",
+    "before": "AND r.sender_id<>? AND r.created_at>=?",
+    "after": "AND r.sender_id<>-? AND r.created_at>=?",
+    "package": "./internal/store",
+    "run": "^TestLookBackAudiencesAndBoundaries$"
+  },
+  {
+    "name": "a month ends before the next month's first instant",
+    "file": "internal/store/lookback.go",
+    "before": "r.created_at>=? AND r.created_at<?\n",
+    "after": "r.created_at>=? AND r.created_at<=?\n",
+    "package": "./internal/store",
+    "run": "^TestLookBackAudiencesAndBoundaries$"
+  },
+  {
+    "name": "a month includes its first instant",
+    "file": "internal/store/lookback.go",
+    "before": "AND r.sender_id<>? AND r.created_at>=? AND",
+    "after": "AND r.sender_id<>? AND r.created_at>? AND",
+    "package": "./internal/store",
+    "run": "^TestLookBackAudiencesAndBoundaries$"
+  },
+  {
+    "name": "suspended members read no look back",
+    "file": "internal/store/lookback.go",
+    "before": "active.suspended=0",
+    "after": "active.suspended>=0",
+    "package": "./internal/store",
+    "run": "^TestLookBackAudiencesAndBoundaries$"
+  },
+  {
+    "name": "the everyone audience keeps only posts shared with everyone",
+    "file": "internal/store/lookback.go",
+    "before": "\t\twhere += ` AND r.visibility='members'`",
+    "after": "\t\twhere += ` AND r.visibility<>''`",
+    "package": "./internal/store",
+    "run": "^TestLookBackAudiencesAndBoundaries$"
+  },
+  {
+    "name": "what you kept reads only your own state",
+    "file": "internal/store/lookback.go",
+    "before": "own.media_id=r.media_id AND own.user_id=?",
+    "after": "own.media_id=r.media_id AND own.user_id<>?",
+    "package": "./internal/store",
+    "run": "^TestLookBackKeepsPrivateStatePrivate$"
+  },
+  {
+    "name": "comment counts follow spoiler rules",
+    "file": "internal/store/lookback.go",
+    "before": "WHERE c.recommendation_id=r.id AND `+commentVisible+`) AS talk",
+    "after": "WHERE c.recommendation_id=r.id AND (v.id>0 OR `+commentVisible+`)) AS talk",
+    "package": "./internal/store",
+    "run": "^TestLookBackTalkedFollowsSpoilerRules$"
+  },
+  {
+    "name": "new artists ignore posts the viewer cannot see",
+    "file": "internal/store/lookback.go",
+    "before": "  WHERE `+visible+` AND r.created_at<? AND",
+    "after": "  WHERE (`+visible+` OR 1) AND r.created_at<? AND",
+    "package": "./internal/store",
+    "run": "^TestLookBackNewArtists$"
+  },
+  {
+    "name": "new artists compare names without case",
+    "file": "internal/store/lookback.go",
+    "before": "artist := `songstead_fold(coalesce(r.artist_override,m.artist))`",
+    "after": "artist := `coalesce(r.artist_override,m.artist)`",
+    "package": "./internal/store",
+    "run": "^TestLookBackNewArtists$"
+  },
+  {
+    "name": "look back pages report more only when there is more",
+    "file": "internal/store/lookback.go",
+    "before": "if len(page) > lookBackPage {",
+    "after": "if len(page) >= lookBackPage {",
+    "package": "./internal/store",
+    "run": "^TestLookBackPagination$"
+  },
+  {
+    "name": "a failed look back returns no sections",
+    "file": "internal/store/lookback.go",
+    "before": "\t\treturn LookBack{}, err\n",
+    "after": "\t\treturn out, err\n",
+    "package": "./internal/store",
+    "run": "^TestLookBackFailsWhole$"
+  },
+  {
+    "name": "look back months use the member's time zone",
+    "file": "internal/web/lookback.go",
+    "before": "\tloc := a.memberLocation(r)\n\tcurrent := monthStart(a.now(), loc)",
+    "after": "\tloc := time.UTC\n\tcurrent := monthStart(a.now(), loc)",
+    "package": "./internal/web",
+    "run": "^TestLookBackUsesTheMemberTimeZone$"
+  },
+  {
+    "name": "future months are refused",
+    "file": "internal/web/lookback.go",
+    "before": "parsed.After(current)",
+    "after": "parsed.After(current.AddDate(1, 0, 0))",
+    "package": "./internal/web",
+    "run": "^TestLookBackRefusesBadParameters$"
+  },
+  {
+    "name": "groups the member is not in are not found",
+    "file": "internal/web/lookback.go",
+    "before": "\t\tif m.AudienceLabel == \"\" {",
+    "after": "\t\tif m.AudienceLabel == \"x\" {",
+    "package": "./internal/web",
+    "run": "^TestLookBackRefusesBadParameters$"
+  },
+  {
+    "name": "Recent offers the look back only in the first week",
+    "file": "internal/web/lookback.go",
+    "before": "if now.Day() > lookBackPromptDays {",
+    "after": "if now.Day() > 31 {",
+    "package": "./internal/web",
+    "run": "^TestRecentOffersTheLookBackEarlyInTheMonth$"
+  },
+  {
+    "name": "the Recent prompt needs a month with music from friends",
+    "file": "internal/web/lookback.go",
+    "before": "\tif err != nil || !found {\n\t\treturn nil, err",
+    "after": "\tif err != nil || !found && found {\n\t\treturn nil, err",
+    "package": "./internal/web",
+    "run": "^TestRecentOffersTheLookBackEarlyInTheMonth$"
+  },
+  {
+    "name": "look back links keep their query parameters",
+    "file": "internal/web/lookback.go",
+    "before": "return template.URL(\"/look-back?\" + values.Encode())",
+    "after": "return template.URL(\"/look-back?\" + url.QueryEscape(values.Encode()))",
+    "package": "./internal/web",
+    "run": "^TestLookBackRouteContract$"
   }
 ]
