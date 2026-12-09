@@ -3,7 +3,7 @@ VERSION ?= $(shell cat VERSION)
 GOCACHE ?= /tmp/songstead-go-cache
 export GOCACHE
 
-.PHONY: help build test test-race test-js test-mutations test-sandbox test-cli test-browser check demo
+.PHONY: help build test test-race test-js test-mutations test-sandbox test-cli test-browser test-scale check demo
 help:
 	@echo 'Songstead: make build, test, test-race, test-js, test-mutations, check, demo'
 build:
@@ -12,6 +12,8 @@ test:
 	go test ./...
 test-race:
 	go test -race ./...
+test-scale: ## Time read paths and print query plans with about 20,000 recommendations
+	SONGSTEAD_SCALE=1 go test ./internal/store -run '^TestScaleReadPaths$$' -count=1 -v
 test-packaging:
 	python3 scripts/test_packaging.py
 test-js:

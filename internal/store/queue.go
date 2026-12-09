@@ -14,36 +14,50 @@ type QueueItem struct {
 	Title, Artist, URL        string
 }
 
+// queueEntry adds the stored queue position, when there is one, so a move can
+// skip songs that are already in place.
+type queueEntry struct {
+	QueueItem
+	rank   int64
+	ranked bool
+}
+
 type queueQuerier interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }
 
-func readQueue(ctx context.Context, db queueQuerier, viewer int64) ([]QueueItem, error) {
-	rows, err := db.QueryContext(ctx, `
+// queueQuery lists one visible recommendation per song the viewer saved.
+const queueQuery = `
 WITH available AS (
  SELECT r.media_id, max(r.id) AS recommendation_id
  FROM recommendations r JOIN recommendation_destinations d ON d.recommendation_id=r.id
  JOIN music_states ms ON ms.media_id=r.media_id AND ms.user_id=?
- WHERE ms.listening IN ('saved','revisit') AND `+visible+`
+ WHERE ms.listening IN ('saved','revisit') AND ` + visible + `
  AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)
  GROUP BY r.media_id
 )
 SELECT m.id,r.id,coalesce(r.title_override,m.title),coalesce(r.artist_override,m.artist),
- coalesce(nullif(r.source_url,''),m.original_url)
+ coalesce(nullif(r.source_url,''),m.original_url),coalesce(rank.position,-1)
 FROM available q JOIN recommendations r ON r.id=q.recommendation_id JOIN media m ON m.id=q.media_id
 JOIN music_states ms ON ms.media_id=m.id AND ms.user_id=?
 LEFT JOIN music_queue_order rank ON rank.media_id=m.id AND rank.user_id=ms.user_id
-ORDER BY rank.position IS NULL,rank.position,ms.updated_at DESC,r.id DESC`, viewer, viewer, viewer, viewer, viewer, viewer)
+ORDER BY rank.position IS NULL,rank.position,ms.updated_at DESC,r.id DESC`
+
+func queueArgs(viewer int64) []any { return []any{viewer, viewer, viewer, viewer, viewer, viewer} }
+
+func readQueue(ctx context.Context, db queueQuerier, viewer int64) ([]queueEntry, error) {
+	rows, err := db.QueryContext(ctx, queueQuery, queueArgs(viewer)...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var queue []QueueItem
+	var queue []queueEntry
 	for rows.Next() {
-		var item QueueItem
-		if err := rows.Scan(&item.MediaID, &item.RecommendationID, &item.Title, &item.Artist, &item.URL); err != nil {
+		var item queueEntry
+		if err := rows.Scan(&item.MediaID, &item.RecommendationID, &item.Title, &item.Artist, &item.URL, &item.rank); err != nil {
 			return nil, err
 		}
+		item.ranked = item.rank >= 0
 		queue = append(queue, item)
 	}
 	return queue, rows.Err()
@@ -51,7 +65,15 @@ ORDER BY rank.position IS NULL,rank.position,ms.updated_at DESC,r.id DESC`, view
 
 // Queue lists one visible recommendation per song saved for listening.
 func (s *Store) Queue(ctx context.Context, viewer int64) ([]QueueItem, error) {
-	return readQueue(ctx, s.db, viewer)
+	entries, err := readQueue(ctx, s.db, viewer)
+	if err != nil {
+		return nil, err
+	}
+	var queue []QueueItem
+	for _, entry := range entries {
+		queue = append(queue, entry.QueueItem)
+	}
+	return queue, nil
 }
 
 // FinishQueueItem leaves the listener's notes, ratings and likes in place.
@@ -90,7 +112,7 @@ func (s *Store) MoveQueue(ctx context.Context, viewer, mediaID int64, move Queue
 	if err != nil {
 		return err
 	}
-	index := slices.IndexFunc(queue, func(item QueueItem) bool { return item.MediaID == mediaID })
+	index := slices.IndexFunc(queue, func(item queueEntry) bool { return item.MediaID == mediaID })
 	if index < 0 {
 		return ErrMissing
 	}
@@ -114,8 +136,13 @@ func (s *Store) MoveQueue(ctx context.Context, viewer, mediaID int64, move Queue
 	return tx.Commit()
 }
 
-func saveQueueOrder(ctx context.Context, tx *sql.Tx, viewer int64, queue []QueueItem) error {
+// saveQueueOrder stores each song's index as its position. Songs already
+// stored at their index are skipped, so a move writes only the songs it shifts.
+func saveQueueOrder(ctx context.Context, tx *sql.Tx, viewer int64, queue []queueEntry) error {
 	for position, item := range queue {
+		if item.ranked && item.rank == int64(position) {
+			continue
+		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO music_queue_order(position,user_id,media_id) VALUES(?,?,?)
 			ON CONFLICT(media_id,user_id) DO UPDATE SET position=excluded.position`,
 			position, viewer, item.MediaID); err != nil {

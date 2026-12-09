@@ -190,25 +190,34 @@ func (s *Store) comments(ctx context.Context, viewer, id int64) ([]Comment, erro
 	if err != nil {
 		return nil, err
 	}
+	// Read every timestamp for the conversation at once rather than one query
+	// per comment.
+	index := make(map[int64]int, len(list))
 	for i := range list {
-		rows, err := s.db.QueryContext(ctx, "SELECT recording_id,seconds,start_byte,end_byte FROM annotation_offsets WHERE comment_id=? ORDER BY ordinal", list[i].ID)
-		if err != nil {
+		index[list[i].ID] = i
+	}
+	rows, err = s.db.QueryContext(ctx, `SELECT o.comment_id,o.recording_id,o.seconds,o.start_byte,o.end_byte
+ FROM annotation_offsets o JOIN comments c ON c.id=o.comment_id
+ WHERE c.recommendation_id=? ORDER BY o.comment_id,o.ordinal`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var comment int64
+		var o Offset
+		if err = rows.Scan(&comment, &o.RecordingID, &o.Seconds, &o.Start, &o.End); err != nil {
 			return nil, err
 		}
-		for rows.Next() {
-			var o Offset
-			if err = rows.Scan(&o.RecordingID, &o.Seconds, &o.Start, &o.End); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			list[i].Offsets = append(list[i].Offsets, o)
-			list[i].RecordingID = o.RecordingID
+		i, ok := index[comment]
+		if !ok {
+			continue
 		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return nil, err
-		}
+		list[i].Offsets = append(list[i].Offsets, o)
+		list[i].RecordingID = o.RecordingID
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
 	}
 	return list, nil
 }

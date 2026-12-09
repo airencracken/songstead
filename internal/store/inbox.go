@@ -265,13 +265,36 @@ func (s *Store) ShareMusic(ctx context.Context, sender int64, raw, note, kind, t
 }
 
 func (s *Store) Browse(ctx context.Context, viewer int64, history bool, f Filter, limit, offset int) ([]Recommendation, error) {
+	query, args, err := s.browseQuery(ctx, viewer, history, f, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []Recommendation{}
+	for rows.Next() {
+		r, err := scanRecommendation(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, r)
+	}
+	return list, rows.Err()
+}
+
+// browseQuery builds the SQL for Browse. It is separate so the scale test can
+// inspect the query plan of each list view.
+func (s *Store) browseQuery(ctx context.Context, viewer int64, history bool, f Filter, limit, offset int) (string, []any, error) {
 	f.Genre = strings.TrimSpace(f.Genre)
 	f.Tag = strings.TrimSpace(f.Tag)
 	if f.Genre != "" && !validLabel(f.Genre, 80) || f.Tag != "" && !validLabel(f.Tag, 40) {
-		return nil, ErrInvalid
+		return "", nil, ErrInvalid
 	}
 	if limit < 1 || limit > 100 || offset < 0 || f.Person < 0 || f.Group < 0 || f.Status != "" && !validListening(f.Status) || f.Kind != "" && f.Kind != "track" && f.Kind != "album" && f.Kind != "artist" && f.Kind != "link" {
-		return nil, ErrInvalid
+		return "", nil, ErrInvalid
 	}
 	where := visible
 	args := []any{viewer, viewer, viewer, viewer, viewer}
@@ -279,10 +302,20 @@ func (s *Store) Browse(ctx context.Context, viewer int64, history bool, f Filter
 		where += ` AND r.visibility='members'`
 	} else if !history && !f.Liked {
 		where += ` AND (r.group_id IS NOT NULL OR (r.visibility='private' AND d.user_id=?))`
-		args = append(args, viewer)
+		// Drive the shelf from the viewer's own deliveries and groups so it
+		// reads their rows rather than every destination on the instance.
+		where += ` AND r.id IN (SELECT recommendation_id FROM recommendation_destinations WHERE user_id=?
+ UNION ALL SELECT gr.id FROM group_members gm JOIN recommendations gr ON gr.group_id=gm.group_id WHERE gm.user_id=?)`
+		args = append(args, viewer, viewer, viewer)
 	} else if history {
 		where += ` AND (r.visibility='private' OR r.sender_id=? OR ms.user_id IS NOT NULL OR EXISTS(SELECT 1 FROM comments c WHERE c.recommendation_id=r.id AND c.author_id=?))`
-		args = append(args, viewer, viewer)
+		// The same sources as the condition above, as indexed candidates.
+		where += ` AND r.id IN (SELECT recommendation_id FROM recommendation_destinations WHERE user_id=?
+ UNION ALL SELECT id FROM recommendations WHERE sender_id=?
+ UNION ALL SELECT gr.id FROM group_members gm JOIN recommendations gr ON gr.group_id=gm.group_id WHERE gm.user_id=?
+ UNION ALL SELECT sr.id FROM music_states own JOIN recommendations sr ON sr.media_id=own.media_id WHERE own.user_id=?
+ UNION ALL SELECT recommendation_id FROM comments WHERE author_id=?)`
+		args = append(args, viewer, viewer, viewer, viewer, viewer, viewer, viewer)
 	}
 	if f.Liked {
 		where += " AND ms.liked=1"
@@ -316,7 +349,7 @@ func (s *Store) Browse(ctx context.Context, viewer int64, history bool, f Filter
 	if f.UsePreferences {
 		prefs, err := s.DiscoveryPreferences(ctx, viewer)
 		if err != nil {
-			return nil, err
+			return "", nil, err
 		}
 		where += " AND NOT " + preferredMatch
 		args = append(args, labelJSON(prefs.ExcludedGenres, true), labelJSON(prefs.ExcludedTags, true))
@@ -325,33 +358,28 @@ func (s *Store) Browse(ctx context.Context, viewer int64, history bool, f Filter
 	}
 	query := selectRecommendation + " WHERE " + where + " ORDER BY " + order + " LIMIT ? OFFSET ?"
 	if f.GroupByMusic {
-		from := selectRecommendation[strings.Index(selectRecommendation, " FROM recommendations"):]
+		// Rank music with only the tables the filters read. Joining the
+		// display columns here made SQLite aggregate every visible row with
+		// six extra lookups and build a temporary index on each request.
+		from := ` FROM recommendations r JOIN media m ON m.id=r.media_id
+ JOIN recommendation_destinations d ON d.recommendation_id=r.id
+ LEFT JOIN music_states ms ON ms.media_id=r.media_id AND ms.user_id=?
+ LEFT JOIN recommendation_labels l ON l.recommendation_id=r.id`
 		musicOrder := "max(r.created_at) DESC,max(r.id) DESC"
 		if f.UsePreferences {
 			musicOrder = "max(" + preferredMatch + ") DESC," + musicOrder
 		}
 		query = selectRecommendation + " WHERE " + where + " AND r.media_id IN (SELECT r.media_id" + from + " WHERE " + where + " GROUP BY r.media_id ORDER BY " + musicOrder + " LIMIT ? OFFSET ?) ORDER BY " + order
-		args = append(args, append([]any{}, args...)...)
+		// The outer select joins reactions and music states (two viewer
+		// arguments); the ranking subquery joins music states only.
+		args = append(args, append([]any{viewer}, args[2:]...)...)
 	}
 	args = append(args, preferred...)
 	args = append(args, limit, offset)
 	if f.GroupByMusic {
 		args = append(args, preferred...)
 	}
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Recommendation{}
-	for rows.Next() {
-		r, err := scanRecommendation(rows)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, r)
-	}
-	return list, rows.Err()
+	return query, args, nil
 }
 func (s *Store) Groups(ctx context.Context, user int64) ([]Group, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT g.id,g.owner_id,g.name FROM groups g JOIN group_members m ON m.group_id=g.id WHERE m.user_id=? ORDER BY g.name", user)
@@ -399,6 +427,15 @@ func (s *Store) SaveGroup(ctx context.Context, owner, id int64, name string, mem
 	}
 	members = append(members, owner)
 	for _, u := range members {
+		// Only active accounts can join. An unknown or suspended ID is a bad
+		// request, not a foreign key failure.
+		var active bool
+		if err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)", u).Scan(&active); err != nil {
+			return 0, err
+		}
+		if !active {
+			return 0, ErrInvalid
+		}
 		if _, err = tx.ExecContext(ctx, "INSERT INTO group_members VALUES(?,?) ON CONFLICT DO NOTHING", id, u); err != nil {
 			return 0, err
 		}

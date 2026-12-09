@@ -950,5 +950,141 @@
     "after": "return ui.Size(brandimage.MaxBytes / 2) },",
     "package": "./internal/web",
     "run": "^TestUploadLimitCopyMatchesTheLimit$"
+  },
+  {
+    "name": "groups refuse unknown and suspended members",
+    "file": "internal/store/inbox.go",
+    "before": "\t\tif !active {\n\t\t\treturn 0, ErrInvalid",
+    "after": "\t\tif !active && u < 0 {\n\t\t\treturn 0, ErrInvalid",
+    "package": "./internal/store",
+    "run": "^TestGroupsRejectUnknownAndSuspendedMembers$"
+  },
+  {
+    "name": "sharing parameters never split one song",
+    "file": "internal/media/identity.go",
+    "before": "if link.Provider != \"unknown\" {\n\t\tstripSharing(u)",
+    "after": "if false {\n\t\tstripSharing(u)",
+    "package": "./internal/media",
+    "run": "^TestSharingParametersDoNotChangeIdentity$"
+  },
+  {
+    "name": "SoundCloud mobile and www hosts are one song",
+    "file": "internal/media/identity.go",
+    "before": "\t\tu.Host = \"soundcloud.com\"",
+    "after": "\t\tu.Host = u.Host",
+    "package": "./internal/media",
+    "run": "^TestSharingParametersDoNotChangeIdentity$"
+  },
+  {
+    "name": "campaign parameters never split one song",
+    "file": "internal/media/identity.go",
+    "before": "if sharingParameters[name] || strings.HasPrefix(name, \"utm_\") {",
+    "after": "if sharingParameters[name] {",
+    "package": "./internal/media",
+    "run": "^TestSharingParametersProperty$"
+  },
+  {
+    "name": "re-keying moves a recording only with its music",
+    "file": "internal/store/store.go",
+    "before": "err != nil || moved == 0 {",
+    "after": "err != nil || moved < 0 {",
+    "package": "./internal/store",
+    "run": "^TestMigrationRekeysSharedLinksWithoutMerging$"
+  },
+  {
+    "name": "re-keying never takes another song's identity",
+    "file": "internal/store/store.go",
+    "before": "UPDATE media SET canonical_key=? WHERE id=? AND NOT EXISTS(SELECT 1 FROM media WHERE canonical_key=?)\", c.key, c.id, c.key)",
+    "after": "UPDATE media SET canonical_key=? WHERE id=? AND ?<>''\", c.key, c.id, c.key)",
+    "package": "./internal/store",
+    "run": "^TestMigrationRekeysSharedLinksWithoutMerging$"
+  },
+  {
+    "name": "comment timestamps keep their order in one query",
+    "file": "internal/store/annotations.go",
+    "before": "WHERE c.recommendation_id=? ORDER BY o.comment_id,o.ordinal`, id)",
+    "after": "WHERE c.recommendation_id=? ORDER BY o.comment_id,o.ordinal DESC`, id)",
+    "package": "./internal/store",
+    "run": "^TestCommentTimestampsAttachToTheirComments$"
+  },
+  {
+    "name": "queue moves still save shifted songs",
+    "file": "internal/store/queue.go",
+    "before": "if item.ranked && item.rank == int64(position) {",
+    "after": "if item.ranked {",
+    "package": "./internal/store",
+    "run": "^TestQueueMovesWriteOnlyShiftedSongs$"
+  },
+  {
+    "name": "queue moves skip songs already in place",
+    "file": "internal/store/queue.go",
+    "before": "\t\t\tcontinue\n\t\t}\n\t\tif _, err := tx.ExecContext(ctx, `INSERT INTO music_queue_order",
+    "after": "\t\t\t_ = 0\n\t\t}\n\t\tif _, err := tx.ExecContext(ctx, `INSERT INTO music_queue_order",
+    "package": "./internal/store",
+    "run": "^TestQueueMovesWriteOnlyShiftedSongs$"
+  },
+  {
+    "name": "the shelf keeps group music among its candidates",
+    "file": "internal/store/inbox.go",
+    "before": "WHERE gm.user_id=?)`\n\t\targs = append(args, viewer, viewer, viewer)",
+    "after": "WHERE gm.user_id=? AND 0)`\n\t\targs = append(args, viewer, viewer, viewer)",
+    "package": "./internal/store",
+    "run": "^TestShelfAndHistoryKeepEverySource$"
+  },
+  {
+    "name": "history keeps songs you saved from Recent",
+    "file": "internal/store/inbox.go",
+    "before": "WHERE own.user_id=?",
+    "after": "WHERE own.user_id=? AND 0",
+    "package": "./internal/store",
+    "run": "^TestShelfAndHistoryKeepEverySource$"
+  },
+  {
+    "name": "history keeps music you commented on",
+    "file": "internal/store/inbox.go",
+    "before": "UNION ALL SELECT recommendation_id FROM comments WHERE author_id=?)`",
+    "after": "UNION ALL SELECT recommendation_id FROM comments WHERE author_id=? AND 0)`",
+    "package": "./internal/store",
+    "run": "^TestShelfAndHistoryKeepEverySource$"
+  },
+  {
+    "name": "history keeps music you sent",
+    "file": "internal/store/inbox.go",
+    "before": "UNION ALL SELECT id FROM recommendations WHERE sender_id=?\n",
+    "after": "UNION ALL SELECT id FROM recommendations WHERE sender_id=? AND 0\n",
+    "package": "./internal/store",
+    "run": "^TestShelfAndHistoryKeepEverySource$"
+  },
+  {
+    "name": "the music view ranks songs with the viewer's own state",
+    "file": "internal/store/inbox.go",
+    "before": "append([]any{viewer}, args[2:]...)",
+    "after": "append([]any{-viewer}, args[2:]...)",
+    "package": "./internal/store",
+    "run": "^TestShelfAndHistoryKeepEverySource$"
+  },
+  {
+    "name": "the listening queue starts from the member's saved songs",
+    "file": "internal/store/migrations/016_read_indexes.sql",
+    "before": "CREATE INDEX IF NOT EXISTS music_states_listening ON music_states(user_id, listening, media_id);",
+    "after": "SELECT 1;",
+    "package": "./internal/store",
+    "run": "^TestReadPathsUseIndexes$"
+  },
+  {
+    "name": "music lookups use the media index",
+    "file": "internal/store/migrations/016_read_indexes.sql",
+    "before": "CREATE INDEX IF NOT EXISTS recommendations_media ON recommendations(media_id, id);",
+    "after": "SELECT 1;",
+    "package": "./internal/store",
+    "run": "^TestReadPathsUseIndexes$"
+  },
+  {
+    "name": "the shelf reads only the viewer's deliveries",
+    "file": "internal/store/inbox.go",
+    "before": "\t\twhere += ` AND r.id IN (SELECT recommendation_id FROM recommendation_destinations WHERE user_id=?\n UNION ALL SELECT gr.id FROM group_members gm JOIN recommendations gr ON gr.group_id=gm.group_id WHERE gm.user_id=?)`",
+    "after": "\t\twhere += ` AND (? > 0 OR ? > 0)`",
+    "package": "./internal/store",
+    "run": "^TestReadPathsUseIndexes$"
   }
 ]

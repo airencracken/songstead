@@ -143,7 +143,7 @@ END;`); err != nil {
 				return err
 			}
 		} else {
-			file := map[int]string{1: "migrations/001_initial.sql", 2: "migrations/002_quiet_inbox.sql", 3: "migrations/003_recent.sql", 4: "migrations/004_owners.sql", 5: "migrations/005_administration.sql", 6: "migrations/006_music_browsing.sql", 7: "migrations/007_profiles.sql", 8: "migrations/008_member_profiles.sql", 9: "migrations/009_song_likes.sql", 10: "migrations/010_post_edits.sql", 11: "migrations/011_search_index.sql", 12: "migrations/012_operational_metrics.sql", 14: "migrations/014_listening_queue.sql", 15: "migrations/015_playlists.sql"}[next]
+			file := map[int]string{1: "migrations/001_initial.sql", 2: "migrations/002_quiet_inbox.sql", 3: "migrations/003_recent.sql", 4: "migrations/004_owners.sql", 5: "migrations/005_administration.sql", 6: "migrations/006_music_browsing.sql", 7: "migrations/007_profiles.sql", 8: "migrations/008_member_profiles.sql", 9: "migrations/009_song_likes.sql", 10: "migrations/010_post_edits.sql", 11: "migrations/011_search_index.sql", 12: "migrations/012_operational_metrics.sql", 14: "migrations/014_listening_queue.sql", 15: "migrations/015_playlists.sql", 16: "migrations/016_read_indexes.sql"}[next]
 			data, err := migrations.ReadFile(file)
 			if err != nil {
 				return err
@@ -162,6 +162,11 @@ END;`); err != nil {
 				return err
 			}
 		}
+		if next == 16 {
+			if err := rekeySharedLinks(tx); err != nil {
+				return err
+			}
+		}
 		if next == 6 || next == 7 || next == 10 {
 			if err := queueArtwork(tx); err != nil {
 				return err
@@ -175,12 +180,61 @@ END;`); err != nil {
 }
 
 // currentSchema is the newest application migration this binary applies.
-const currentSchema = 15
+const currentSchema = 16
 
 // forgetActivity removes the per-account and per-item analytics table kept by
 // 0.15 and 0.16. Metrics describe operational health only.
 func forgetActivity(tx *sql.Tx) error {
 	return analytics.RemoveDetail(context.Background(), tx)
+}
+
+// rekeySharedLinks applies the current music identity to links saved before
+// sharing parameters were ignored. A row is left alone when its new identity
+// already belongs to another row, so existing posts never merge or move.
+func rekeySharedLinks(tx *sql.Tx) error {
+	rows, err := tx.Query("SELECT id,original_url,canonical_key FROM media WHERE provider<>'unknown' ORDER BY id")
+	if err != nil {
+		return err
+	}
+	type change struct {
+		id       int64
+		old, key string
+	}
+	var changes []change
+	for rows.Next() {
+		var c change
+		var raw string
+		if err := rows.Scan(&c.id, &raw, &c.old); err != nil {
+			rows.Close()
+			return err
+		}
+		key, _, err := media.Identity(raw)
+		if err == nil && key != c.old {
+			c.key = key
+			changes = append(changes, c)
+		}
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for _, c := range changes {
+		result, err := tx.Exec("UPDATE media SET canonical_key=? WHERE id=? AND NOT EXISTS(SELECT 1 FROM media WHERE canonical_key=?)", c.key, c.id, c.key)
+		if err != nil {
+			return err
+		}
+		if moved, err := result.RowsAffected(); err != nil || moved == 0 {
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		if _, err := tx.Exec("UPDATE recordings SET canonical_key=? WHERE canonical_key=? AND NOT EXISTS(SELECT 1 FROM recordings WHERE canonical_key=?)", c.key, c.old, c.key); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 var username = regexp.MustCompile(`^[A-Za-z0-9_-]{3,24}$`)

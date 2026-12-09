@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Recent, your shelf, history, liked songs and the listening queue stay quick
+  on large instances. Opening Recent with 20,000 recommendations went from
+  about 115 ms to under 20 ms in the new scale test (`make test-scale`).
+- Moving a song in a long listening queue saves only the songs that moved.
+- Sharing links from SoundCloud, Spotify, Bandcamp, Apple Music and YouTube no
+  longer turn one song into several when the share button adds tracking
+  parameters such as `si=` or `utm_source=`. Existing links are matched up
+  where that is safe; songs already saved twice stay as they are.
+- Saving a group with an unknown or suspended member is refused with a clear
+  error instead of a server error.
+
+Back up your data directory before upgrading. Songstead adds database schema 16
+with indexes for these pages.
+
 ## 0.22.1
 
 Create private playlists, drag tracks into order, and share a playlist with a friend or group. Listeners can open tracks they already have permission to see and append the playlist to their queue. Music recommendations can include alternate links to the same recording.

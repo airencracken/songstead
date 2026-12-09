@@ -242,7 +242,7 @@ func (s *Store) QueuePlaylist(ctx context.Context, viewer, id int64) error {
 	existing := len(queue)
 	for _, item := range p.Items {
 		if !seen[item.MediaID] {
-			queue = append(queue, item.QueueItem)
+			queue = append(queue, queueEntry{QueueItem: item.QueueItem})
 			seen[item.MediaID] = true
 		}
 	}
