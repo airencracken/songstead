@@ -29,6 +29,7 @@ func assertProblemPage(t *testing.T, w *httptest.ResponseRecorder, status int, m
 }
 
 func TestProblemsUseTheStyledPage(t *testing.T) {
+	t.Parallel()
 	a, _, _ := ownerBrowser(t)
 	alice := login(t, a, "alice")
 	assertProblemPage(t, alice.request("GET", "/admin/settings", nil), 403, "Your account can&#39;t open this page.")
@@ -41,6 +42,7 @@ func TestProblemsUseTheStyledPage(t *testing.T) {
 }
 
 func TestFormProblemsUseTheStyledPage(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	alice := login(t, a, "alice")
 	htmx := false
@@ -85,6 +87,7 @@ func TestFormProblemsUseTheStyledPage(t *testing.T) {
 }
 
 func TestServerErrorsKeepDetailOutOfThePage(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	alice := login(t, a, "alice")
 	if _, err := a.store.DB().Exec("DROP TABLE recommendation_labels"); err != nil {
@@ -98,6 +101,7 @@ func TestServerErrorsKeepDetailOutOfThePage(t *testing.T) {
 }
 
 func TestProblemsAnswerAPIClientsWithJSON(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	alice := login(t, a, "alice")
 	r := httptest.NewRequest("GET", "/recommendations/999999", nil)

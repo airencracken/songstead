@@ -14,6 +14,7 @@ import (
 )
 
 func TestRecentCommentsRoutesPrivacySpoilersAndPagination(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	ctx := t.Context()
 	alice := login(t, a, "alice")

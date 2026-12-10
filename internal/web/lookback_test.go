@@ -31,6 +31,7 @@ func share(t *testing.T, a *App, from int64, raw, title string, at time.Time) in
 }
 
 func TestLookBackRouteContract(t *testing.T) {
+	t.Parallel()
 	a, ids := lookBackFixture(t, time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC))
 	share(t, a, ids[1], "https://example.org/november", "November song", time.Date(2026, 11, 15, 0, 0, 0, 0, time.UTC))
 	// Signed-out visitors are sent to sign in.
@@ -110,6 +111,7 @@ func TestLookBackRouteContract(t *testing.T) {
 }
 
 func TestLookBackRefusesBadParameters(t *testing.T) {
+	t.Parallel()
 	a, ids := lookBackFixture(t, time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC))
 	other, err := a.store.SaveGroup(t.Context(), ids[1], 0, "Elsewhere", []int64{ids[2]})
 	if err != nil {
@@ -139,6 +141,7 @@ func TestLookBackRefusesBadParameters(t *testing.T) {
 
 // Months follow the member's display time zone.
 func TestLookBackUsesTheMemberTimeZone(t *testing.T) {
+	t.Parallel()
 	a, ids := lookBackFixture(t, time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC))
 	// 23:30 on November 30 in Los Angeles is 07:30 on December 1 in UTC.
 	la, err := time.LoadLocation("America/Los_Angeles")
@@ -175,6 +178,7 @@ func TestLookBackUsesTheMemberTimeZone(t *testing.T) {
 }
 
 func TestRecentOffersTheLookBackEarlyInTheMonth(t *testing.T) {
+	t.Parallel()
 	a, ids := lookBackFixture(t, time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC))
 	alice := login(t, a, "alice")
 	prompt := `href="/look-back?month=2026-11"`
@@ -209,6 +213,7 @@ func TestRecentOffersTheLookBackEarlyInTheMonth(t *testing.T) {
 }
 
 func TestLookBackPageShowsOnlyTheViewersPrivateState(t *testing.T) {
+	t.Parallel()
 	a, ids := lookBackFixture(t, time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC))
 	id := share(t, a, ids[2], "https://example.org/song", "Shared song", time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC))
 	bobby := login(t, a, "bobby")

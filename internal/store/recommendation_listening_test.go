@@ -8,6 +8,7 @@ import (
 )
 
 func TestPostingMarksAuthorListened(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	group, err := s.SaveGroup(ctx, users[0], 0, "Music room", []int64{users[1]})
@@ -55,6 +56,7 @@ func TestPostingMarksAuthorListened(t *testing.T) {
 }
 
 func TestPostingListeningProperties(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, users[0], users[1])
@@ -97,6 +99,7 @@ func TestPostingListeningProperties(t *testing.T) {
 }
 
 func TestFailedPostingPreservesListening(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, users[0], users[1])

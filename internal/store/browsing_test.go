@@ -27,6 +27,7 @@ func artworkFixture(t *testing.T) []byte {
 }
 
 func TestLabelsAudienceIsolationAndSenderPermissions(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	private, err := s.RecommendLabeledMusic(ctx, u[0], u[1], 0, "https://music.example/same", "private note", "track", "A song", "Artist", Labels{"Private genre", []string{"Secret tag"}})
@@ -80,6 +81,7 @@ func TestLabelsAudienceIsolationAndSenderPermissions(t *testing.T) {
 }
 
 func TestDiscoveryPreferencesOrderingPaginationAndPrivacy(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	var ids []int64
@@ -147,6 +149,7 @@ func TestDiscoveryPreferencesOrderingPaginationAndPrivacy(t *testing.T) {
 }
 
 func TestLabelsValidationPropertiesSchemaAndAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, u[0], u[1])
@@ -208,6 +211,7 @@ func TestLabelsValidationPropertiesSchemaAndAtomicity(t *testing.T) {
 }
 
 func TestArtworkPermissionsRetryAndAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, u[0], u[1])
@@ -260,6 +264,7 @@ func TestArtworkPermissionsRetryAndAtomicity(t *testing.T) {
 }
 
 func TestBrowsingMigrationSnapshotAndPersistence(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
 	if err != nil {

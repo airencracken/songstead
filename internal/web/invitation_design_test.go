@@ -13,6 +13,7 @@ import (
 )
 
 func TestInvitationPageSchemaAndEscaping(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	w := owner.request("GET", "/invites", nil)
 	if w.Code != 200 {
@@ -51,6 +52,7 @@ func TestInvitationPageSchemaAndEscaping(t *testing.T) {
 }
 
 func TestInvitationStatusesDescribeAvailability(t *testing.T) {
+	t.Parallel()
 	a, _, _ := ownerBrowser(t)
 	for _, tc := range []struct {
 		name       string
@@ -77,6 +79,7 @@ func TestInvitationStatusesDescribeAvailability(t *testing.T) {
 }
 
 func TestAccountPagesUseCompactForms(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	w := owner.request("POST", "/invites", url.Values{"max_uses": {"1"}, "days": {"7"}})
 	if w.Code != 200 {

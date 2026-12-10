@@ -102,6 +102,7 @@ func login(t *testing.T, a *App, name string) *browser {
 }
 
 func TestTwoFriendsWithoutJavaScript(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	alice := login(t, a, "alice")
 	bobby := login(t, a, "bobby")
@@ -147,6 +148,7 @@ func TestTwoFriendsWithoutJavaScript(t *testing.T) {
 }
 
 func TestRouteAndHTTPContracts(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	id, err := a.store.Recommend(context.Background(), u[0], u[1], "https://example.org/song", "")
 	if err != nil {
@@ -187,6 +189,7 @@ func TestRouteAndHTTPContracts(t *testing.T) {
 }
 
 func TestPrivateRoutesAndWrites(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	id, err := a.store.Recommend(context.Background(), u[0], u[1], "https://example.org/private", "secret-recommendation")
 	if err != nil {
@@ -211,6 +214,7 @@ func TestPrivateRoutesAndWrites(t *testing.T) {
 }
 
 func TestCSRFSessionBindingAndOrigin(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	b := &browser{t: t, a: a, cookies: map[string]*http.Cookie{}}
 	b.request("GET", "/login", nil)
@@ -249,6 +253,7 @@ func TestCSRFSessionBindingAndOrigin(t *testing.T) {
 }
 
 func TestSecureCookiesAndProxyTrust(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	trusted, err := clientip.ParseTrusted("127.0.0.1", "test")
 	if err != nil {
@@ -276,6 +281,7 @@ func TestSecureCookiesAndProxyTrust(t *testing.T) {
 }
 
 func TestEscapingAndMetadataFailure(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	ctx := context.Background()
 	id, err := a.store.Recommend(ctx, u[0], u[1], "https://youtu.be/dQw4w9WgXcQ", `<script>alert('note')</script>`)
@@ -294,6 +300,7 @@ func TestEscapingAndMetadataFailure(t *testing.T) {
 }
 
 func TestAdversarialFormsAndLoginLimit(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	b := login(t, a, "alice")
 	for _, raw := range []string{"javascript:alert(1)", "file:///etc/passwd", "https://user:password@example.org/song"} {

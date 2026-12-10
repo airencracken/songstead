@@ -19,6 +19,7 @@ import (
 )
 
 func TestAccountSpoilerPreferencesAndFeedbackNotice(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	b := login(t, a, "bobby")
 	id, err := a.store.Recommend(t.Context(), u[0], u[1], "https://music.example/song", "Listen when you like")
@@ -79,6 +80,7 @@ func TestAccountSpoilerPreferencesAndFeedbackNotice(t *testing.T) {
 }
 
 func TestLabelsDiscoveryAndLayoutHTTPContracts(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	alice := login(t, a, "alice")
 	bobby := login(t, a, "bobby")
@@ -158,6 +160,7 @@ func TestLabelsDiscoveryAndLayoutHTTPContracts(t *testing.T) {
 }
 
 func TestThumbnailRoutesAccessAndHeaders(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	id, err := a.store.Recommend(t.Context(), u[0], u[1], "https://youtu.be/dQw4w9WgXcQ", "Private artwork")
 	if err != nil {

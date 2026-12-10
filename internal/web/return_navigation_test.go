@@ -11,6 +11,7 @@ import (
 )
 
 func TestRecommendationReturnsToFilteredRecent(t *testing.T) {
+	t.Parallel()
 	app, _ := fixture(t)
 	member := login(t, app, "alice")
 	share := member.request("POST", "/recommendations/new", url.Values{
@@ -52,6 +53,7 @@ func TestRecommendationReturnsToFilteredRecent(t *testing.T) {
 }
 
 func TestBrowseReturnUsesLocalViewRoutes(t *testing.T) {
+	t.Parallel()
 	for _, input := range []string{
 		"//example.org/recent", "https://example.org/recent",
 		"/account", "/recommendations/1", "/recent%2fcomments", "/invalid%00",
@@ -68,6 +70,7 @@ func TestBrowseReturnUsesLocalViewRoutes(t *testing.T) {
 }
 
 func TestListeningQueueDetailReturnsToItsSong(t *testing.T) {
+	t.Parallel()
 	a, users := fixture(t)
 	c := login(t, a, "alice")
 	id, err := a.store.ShareMusic(t.Context(), users[0], "https://music.example/test", "Queue return fixture", "track", "", "")

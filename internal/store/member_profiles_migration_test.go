@@ -6,6 +6,7 @@ import (
 )
 
 func TestMemberProfileMigrationPreservesAccounts(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	id := users[0]
 	ctx := t.Context()

@@ -10,6 +10,7 @@ import (
 )
 
 func TestSearchAudienceLiteralUnicodeAndReadOnly(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	public, err := s.ShareLabeledMusic(ctx, u[0], "https://music.example/shared", "Message about a moon", "track", "ÉCHO 100%_", "Jóhann", Labels{Genre: "Ambient", Tags: []string{"Late night", "日本語"}})
@@ -114,6 +115,7 @@ func TestSearchAudienceLiteralUnicodeAndReadOnly(t *testing.T) {
 }
 
 func TestSearchSpoilerPropertiesAndCursorPagination(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	id := sharedCommentMusic(t, s, u[0])

@@ -11,6 +11,7 @@ import (
 )
 
 func TestSharedAccountAssets(t *testing.T) {
+	t.Parallel()
 	a, _, _ := ownerBrowser(t)
 	guest := &browser{t: t, a: a, cookies: map[string]*http.Cookie{}}
 	request := func(path string) (int, string, string) {

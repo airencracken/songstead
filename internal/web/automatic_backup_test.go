@@ -9,6 +9,7 @@ import (
 )
 
 func TestBackupStatusIsOwnerOnly(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	cfg, err := autobackup.Load("songstead", t.TempDir(), func(string) string { return "" })
 	if err != nil {

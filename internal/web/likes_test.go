@@ -14,6 +14,7 @@ import (
 )
 
 func TestLikedBrowseLinksPreserveMusicContext(t *testing.T) {
+	t.Parallel()
 	p := page{Recent: true, Liked: true, Layout: "tiles", Perspective: "music", Kind: "track", Genre: "Jazz & soul", Tag: "Live", Discovery: "all", Person: 3, Status: "listened"}
 	link, err := url.Parse(browseURL(p, "layout", "chips"))
 	if err != nil {
@@ -35,6 +36,7 @@ func TestLikedBrowseLinksPreserveMusicContext(t *testing.T) {
 }
 
 func TestSongLikeHTTPContractsAndAdversarialInput(t *testing.T) {
+	t.Parallel()
 	a, users := fixture(t)
 	ctx := t.Context()
 	viewer := login(t, a, "bobby")
@@ -110,6 +112,7 @@ func TestSongLikeHTTPContractsAndAdversarialInput(t *testing.T) {
 }
 
 func TestDefaultSongDeduplicationKeepsDatedProvenance(t *testing.T) {
+	t.Parallel()
 	a, users := fixture(t)
 	ctx := t.Context()
 	viewer := login(t, a, "bobby")
@@ -163,6 +166,7 @@ func TestDefaultSongDeduplicationKeepsDatedProvenance(t *testing.T) {
 }
 
 func TestGroupedSongPaginationCountsSongsAndPreservesFilters(t *testing.T) {
+	t.Parallel()
 	a, users := fixture(t)
 	ctx := t.Context()
 	viewer := login(t, a, "bobby")

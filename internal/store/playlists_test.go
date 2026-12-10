@@ -11,6 +11,7 @@ import (
 )
 
 func TestPlaylistReorderAndEnqueueAreAtomic(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	playlist, err := s.NewPlaylist(ctx, users[0], "Queue test")
@@ -66,6 +67,7 @@ func TestPlaylistReorderAndEnqueueAreAtomic(t *testing.T) {
 }
 
 func TestPlaylistMovesPreserveOtherTracks(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	list, err := s.NewPlaylist(ctx, users[0], "Shuffle")
@@ -141,6 +143,7 @@ func TestPlaylistMovesPreserveOtherTracks(t *testing.T) {
 }
 
 func TestPlaylistArchiveExportsOnlyOwnedListsAndLinks(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	list, err := s.NewPlaylist(ctx, users[0], "Private recordings")

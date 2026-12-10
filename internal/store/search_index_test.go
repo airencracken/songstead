@@ -10,6 +10,7 @@ import (
 )
 
 func TestSearchIndexTracksMutationsAndRollback(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	id, e := s.ShareLabeledMusic(ctx, u[0], "https://music.example/index", "original-note", "track", "Écho of rain", "One band", Labels{Genre: "Ambient", Tags: []string{"blue evening"}})
@@ -64,6 +65,7 @@ func TestSearchIndexTracksMutationsAndRollback(t *testing.T) {
 	}
 }
 func TestSearchIndexCandidatesAndScanAgree(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	for i := 0; i < 270; i++ {
@@ -115,6 +117,7 @@ func TestSearchIndexCandidatesAndScanAgree(t *testing.T) {
 }
 
 func TestSearchIndexMigrationFailureAtomicityAndSnapshotValidation(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	id, e := s.ShareMusic(t.Context(), u[0], "https://music.example/keep", "keep this note", "track", "Keep title", "")
 	if e != nil {

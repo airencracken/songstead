@@ -22,6 +22,7 @@ func section(t *testing.T, body, start, end string) string {
 // Each destination has one home in the header, and the footer stays about the
 // instance rather than repeating account actions.
 func TestNavigationGivesEachDestinationOneHome(t *testing.T) {
+	t.Parallel()
 	a, users, owner := ownerBrowser(t)
 	if err := a.store.ChangeAccount(t.Context(), stateUserID(t, a, "owner"), users[0], "can_invite", "1"); err != nil {
 		t.Fatal(err)

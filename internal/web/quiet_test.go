@@ -12,6 +12,7 @@ import (
 )
 
 func TestSpoilersNeverEnterConcealedHTML(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	id, err := a.store.Recommend(t.Context(), u[0], u[1], "https://youtu.be/dQw4w9WgXcQ", "")
 	if err != nil {
@@ -49,6 +50,7 @@ func TestSpoilersNeverEnterConcealedHTML(t *testing.T) {
 	}
 }
 func TestMusicViewRetainsGiftContextsWithoutDuplicateListening(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	a.store.Recommend(t.Context(), u[0], u[1], "https://youtu.be/dQw4w9WgXcQ", "alice-note")
 	a.store.Recommend(t.Context(), u[2], u[1], "https://youtube.com/watch?v=dQw4w9WgXcQ", "carol-note")
@@ -70,6 +72,7 @@ func TestMusicViewRetainsGiftContextsWithoutDuplicateListening(t *testing.T) {
 	}
 }
 func TestExplicitHandoffExcludesPrivateContextAndDoesNotPost(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	a.config.WitmootURL = "https://board.example"
 	a.config.BaseURL = "https://music.example"
@@ -97,6 +100,7 @@ func TestExplicitHandoffExcludesPrivateContextAndDoesNotPost(t *testing.T) {
 }
 
 func TestGroupsWorkWithNativeFormsAndRevokedMembership(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	alice := login(t, a, "alice")
 	w := alice.request("POST", "/groups", url.Values{"name": {"Quiet room"}, "member_" + strconv.FormatInt(u[1], 10): {"1"}})

@@ -13,6 +13,7 @@ import (
 )
 
 func TestPaginationKeepsEveryFilter(t *testing.T) {
+	t.Parallel()
 	a, users := fixture(t)
 	genre := `R&B "late" <night>`
 	for i := range 55 {
@@ -45,6 +46,7 @@ func TestPaginationKeepsEveryFilter(t *testing.T) {
 }
 
 func TestListHeadingsSayEachThingOnce(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	alice := login(t, a, "alice")
 	for _, path := range []string{"/shelf", "/recent", "/history", "/shelf?liked=1"} {
@@ -59,6 +61,7 @@ func TestListHeadingsSayEachThingOnce(t *testing.T) {
 }
 
 func TestSpoilerSettingsStayTuckedAway(t *testing.T) {
+	t.Parallel()
 	a, users := fixture(t)
 	id, err := a.store.Recommend(t.Context(), users[0], users[1], "https://example.org/song", "")
 	if err != nil {

@@ -11,6 +11,7 @@ import (
 )
 
 func TestDiscussionSettingsValidationLegacySchemaAndAtomicity(t *testing.T) {
+	t.Parallel()
 	s, users, owner := adminFixture(t)
 	ctx := t.Context()
 	var seq int
@@ -114,6 +115,7 @@ func TestDiscussionSettingsValidationLegacySchemaAndAtomicity(t *testing.T) {
 }
 
 func TestDiscussionPolicyCommentAtomicityAndPrivacy(t *testing.T) {
+	t.Parallel()
 	s, users, owner := adminFixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, users[0], users[1])

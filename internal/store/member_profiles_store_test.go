@@ -11,6 +11,7 @@ import (
 )
 
 func TestMemberProfileSnapshotPreservesOptionalFields(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	want := memberprofile.Profile{Name: "Alice", Bio: "A short bio.", Links: []memberprofile.Link{{Label: "Site", URL: "https://example.org/"}}}
 	if err := s.SetMemberProfile(t.Context(), users[0], want); err != nil {
@@ -35,6 +36,7 @@ func TestMemberProfileSnapshotPreservesOptionalFields(t *testing.T) {
 }
 
 func TestMemberProfileStorageAtomicitySchemaAndProperties(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	a, b := users[0], users[1]
 	ctx := t.Context()

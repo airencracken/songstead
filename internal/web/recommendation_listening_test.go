@@ -11,6 +11,7 @@ import (
 )
 
 func TestPostingListeningHTTPContract(t *testing.T) {
+	t.Parallel()
 	a, users := fixture(t)
 	author := login(t, a, "alice")
 	recipient := login(t, a, "bobby")

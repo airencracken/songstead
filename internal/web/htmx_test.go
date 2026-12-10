@@ -11,6 +11,7 @@ import (
 )
 
 func TestHTMXValidationAndPrivateHistoryContract(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	b := login(t, a, "alice")
 	w := b.request("GET", "/recommendations/new", nil)

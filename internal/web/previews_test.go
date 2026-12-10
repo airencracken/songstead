@@ -21,6 +21,7 @@ import (
 )
 
 func TestPreviewContractsPrivacyAndRateLimit(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	alice := login(t, a, "alice")
 	carol := login(t, a, "carol")
@@ -91,6 +92,7 @@ func TestPreviewContractsPrivacyAndRateLimit(t *testing.T) {
 }
 
 func TestProfileUploadRoutesAndViewerPreference(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	alice := login(t, a, "alice")
 	bobby := login(t, a, "bobby")
@@ -165,6 +167,7 @@ func TestProfileUploadRoutesAndViewerPreference(t *testing.T) {
 }
 
 func TestBrowseLinksPreserveFiltersAndEscapeNames(t *testing.T) {
+	t.Parallel()
 	if err := quick.Check(func(value string) bool {
 		p := page{Recent: true, Layout: "tiles", Genre: "Jazz", Tag: "Live", Discovery: "all", Perspective: "person", Person: 42, GroupID: 12, Kind: "album", Status: "saved", Offset: 50}
 		raw := browseURL(p, "genre", value)

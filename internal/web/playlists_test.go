@@ -15,6 +15,7 @@ import (
 )
 
 func TestPlaylistsKeepRecommendationAudiences(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	alice := login(t, a, "alice")
 	bobby := login(t, a, "bobby")
@@ -138,6 +139,7 @@ func TestPlaylistsKeepRecommendationAudiences(t *testing.T) {
 }
 
 func TestListeningLinksFollowRecommendationAccess(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	alice := login(t, a, "alice")
 	bobby := login(t, a, "bobby")

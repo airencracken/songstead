@@ -8,6 +8,7 @@ import (
 )
 
 func TestSharedSignInRecordsNoPerAccountActivity(t *testing.T) {
+	t.Parallel()
 	a, users := fixture(t)
 	request := httptest.NewRequest("GET", "http://example.test/auth/shared/callback", nil)
 	if _, err := a.sharedSignIn(httptest.NewRecorder(), request, users[0]); err != nil {

@@ -10,6 +10,7 @@ import (
 )
 
 func TestOwnPostControls(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	alice, bobby := login(t, a, "alice"), login(t, a, "bobby")
 	w := alice.request("POST", "/recommendations/new", url.Values{"audience": {"members"}, "url": {"https://example.org/album"}, "title": {"Original title"}})

@@ -12,6 +12,7 @@ import (
 )
 
 func TestAutomaticBackupRestoresPrivateStateAndRejectsCap(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	id := recommend(t, s, u[0], u[1])
 	want := Reaction{"listened", -1, "private listening note"}
@@ -67,6 +68,7 @@ func TestAutomaticBackupRestoresPrivateStateAndRejectsCap(t *testing.T) {
 }
 
 func TestAutomaticBackupRejectsInvalidForeignKeys(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	recommend(t, s, u[0], u[1])
 	if _, err := s.db.Exec("PRAGMA foreign_keys=OFF"); err != nil {

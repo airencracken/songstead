@@ -9,6 +9,7 @@ import (
 )
 
 func TestListeningQueueMoveIsAtomic(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	for _, address := range []string{"https://example.org/a", "https://example.org/b"} {
 		id, err := s.Recommend(t.Context(), users[1], users[0], address, "Song")

@@ -13,6 +13,7 @@ import (
 )
 
 func TestDiscussionLocationHTTPContractsAndHistory(t *testing.T) {
+	t.Parallel()
 	a, users, owner := ownerBrowser(t)
 	member, stranger := login(t, a, "bobby"), login(t, a, "carol")
 	id, err := a.store.Recommend(t.Context(), users[0], users[1], "https://music.example/song", "Private recommendation provenance")
@@ -105,6 +106,7 @@ func TestDiscussionLocationHTTPContractsAndHistory(t *testing.T) {
 }
 
 func TestDiscussionLocationInvalidDraftAndOwnerPermission(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	member := login(t, a, "alice")
 	good := settingsValues()

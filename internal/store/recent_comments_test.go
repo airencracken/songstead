@@ -19,6 +19,7 @@ func sharedCommentMusic(t *testing.T, s *Store, user int64) int64 {
 }
 
 func TestRecentCommentsAudienceProjectionAndPagination(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	shared := sharedCommentMusic(t, s, u[0])
@@ -97,6 +98,7 @@ func TestRecentCommentsAudienceProjectionAndPagination(t *testing.T) {
 }
 
 func TestRecentCommentsSpoilerPropertiesAndPageBoundaries(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	shared := sharedCommentMusic(t, s, u[0])
@@ -165,6 +167,7 @@ func TestRecentCommentsSpoilerPropertiesAndPageBoundaries(t *testing.T) {
 }
 
 func TestRecentCommentsSchemaReadOnlyAndCommentAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	shared := sharedCommentMusic(t, s, u[0])

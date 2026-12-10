@@ -15,6 +15,7 @@ import (
 )
 
 func TestOwnerProvisioningAndDuplicateAtomicity(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	member, hash, err := s.Credentials(ctx, "alice")
@@ -65,6 +66,7 @@ func TestOwnerProvisioningAndDuplicateAtomicity(t *testing.T) {
 }
 
 func TestConcurrentOwnerProvisioning(t *testing.T) {
+	t.Parallel()
 	s, _ := fixture(t)
 	var wg sync.WaitGroup
 	results := make(chan error, 2)
@@ -86,6 +88,7 @@ func TestConcurrentOwnerProvisioning(t *testing.T) {
 }
 
 func TestOwnerSchemaAndAdversarialInputs(t *testing.T) {
+	t.Parallel()
 	s, _ := fixture(t)
 	for _, role := range []any{"admin", "OWNER", "", "owner'); DROP TABLE users;--", nil} {
 		if _, err := s.db.Exec("UPDATE users SET role=? WHERE username='alice'", role); err == nil {
@@ -117,6 +120,7 @@ func TestOwnerSchemaAndAdversarialInputs(t *testing.T) {
 }
 
 func TestOwnerMigrationAndLegacySnapshots(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
@@ -168,6 +172,7 @@ func TestOwnerMigrationAndLegacySnapshots(t *testing.T) {
 }
 
 func TestOwnerMigrationFailureIsAtomic(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
 	if err != nil {

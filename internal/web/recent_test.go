@@ -14,6 +14,7 @@ import (
 )
 
 func TestRecentAudienceBrowserFlow(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	alice := login(t, a, "alice")
 	bobby := login(t, a, "bobby")
@@ -96,6 +97,7 @@ func TestRecentAudienceBrowserFlow(t *testing.T) {
 }
 
 func TestRecentLegacyAndAdversarialAudience(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	alice := login(t, a, "alice")
 	group, err := a.store.SaveGroup(t.Context(), u[0], 0, "Old group", []int64{u[1]})
@@ -156,6 +158,7 @@ func TestRecentLegacyAndAdversarialAudience(t *testing.T) {
 }
 
 func TestRecentPaginationAndFilters(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	carol := login(t, a, "carol")
 	for i := 0; i < 51; i++ {
@@ -182,6 +185,7 @@ func TestRecentPaginationAndFilters(t *testing.T) {
 }
 
 func TestShelfNameAndLegacyRoute(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	bobby := login(t, a, "bobby")
 	if _, err := a.store.Recommend(t.Context(), u[0], u[1], "https://music.example/gift", "A gift for the shelf"); err != nil {

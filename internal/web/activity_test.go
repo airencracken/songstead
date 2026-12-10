@@ -13,6 +13,7 @@ import (
 // Metrics describe site health. Requests are counted per route pattern;
 // sign-ins and opens never store who signed in or what they read.
 func TestMetricsCountRoutesAndSecurityWithoutPeople(t *testing.T) {
+	t.Parallel()
 	a, users, owner := ownerBrowser(t)
 	alice := login(t, a, "alice")
 	id, err := a.store.Recommend(t.Context(), users[0], users[1], "https://example.org/song", "private activity fixture")
@@ -63,6 +64,7 @@ func TestMetricsCountRoutesAndSecurityWithoutPeople(t *testing.T) {
 }
 
 func TestRefusedAttemptsAreCounted(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	guest := &browser{t: t, a: a, cookies: map[string]*http.Cookie{}}
 	guest.request("GET", "/login", nil)

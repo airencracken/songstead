@@ -14,6 +14,7 @@ import (
 )
 
 func TestFinishQueueItemKeepsNotesAndAdvances(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	alice := login(t, a, "alice")
 	carol := login(t, a, "carol")
@@ -94,6 +95,7 @@ func TestFinishQueueItemKeepsNotesAndAdvances(t *testing.T) {
 }
 
 func TestFinishQueueItemConcurrentSubmissions(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	ctx := t.Context()
 	id, err := a.store.Recommend(ctx, ids[1], ids[0], "https://example.org/concurrent-track", "Queue fixture")
@@ -131,6 +133,7 @@ func TestFinishQueueItemConcurrentSubmissions(t *testing.T) {
 }
 
 func TestListeningQueueRoutesKeepOrderAndPrivacy(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	b := login(t, a, "alice")
 	c := login(t, a, "carol")
@@ -192,6 +195,7 @@ func TestListeningQueueRoutesKeepOrderAndPrivacy(t *testing.T) {
 }
 
 func TestQueueSearchCombinesWordsAndKeepsOrder(t *testing.T) {
+	t.Parallel()
 	queue := []store.QueueItem{
 		{MediaID: 10, Title: "First Flight", Artist: "The Jazz Trio"},
 		{MediaID: 20, Title: "First Steps", Artist: "Rock band"},
@@ -204,6 +208,7 @@ func TestQueueSearchCombinesWordsAndKeepsOrder(t *testing.T) {
 }
 
 func TestQueueMoveToTopFromSearchPreservesOtherPositions(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	alice := login(t, a, "alice")
 	carol := login(t, a, "carol")
@@ -245,6 +250,7 @@ func TestQueueMoveToTopFromSearchPreservesOtherPositions(t *testing.T) {
 }
 
 func TestAddPrivateMusicToQueue(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	alice := login(t, a, "alice")
 	bob := login(t, a, "bobby")

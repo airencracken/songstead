@@ -46,6 +46,7 @@ func recommend(t *testing.T, s *Store, from, to int64) int64 {
 }
 
 func TestRecommendationsAndIndependentReactions(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	id := recommend(t, s, u[0], u[1])
@@ -92,6 +93,7 @@ func TestRecommendationsAndIndependentReactions(t *testing.T) {
 }
 
 func TestPermissions(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	id := recommend(t, s, u[0], u[1])
@@ -118,6 +120,7 @@ func TestPermissions(t *testing.T) {
 }
 
 func TestRecommendationAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	for _, table := range []string{"recommendation_destinations", "music_states", "metadata_jobs"} {
@@ -148,6 +151,7 @@ func TestRecommendationAtomicity(t *testing.T) {
 }
 
 func TestSchemaConstraints(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	id := recommend(t, s, u[0], u[1])
 	queries := []struct {
@@ -173,6 +177,7 @@ func TestSchemaConstraints(t *testing.T) {
 }
 
 func TestMigrationRepeatabilityAndNewerSchema(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
 	if err != nil {
@@ -211,6 +216,7 @@ func TestMigrationRepeatabilityAndNewerSchema(t *testing.T) {
 }
 
 func TestReactionPropertiesAndAdversarialInput(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	id := recommend(t, s, u[0], u[1])
@@ -249,6 +255,7 @@ func TestReactionPropertiesAndAdversarialInput(t *testing.T) {
 }
 
 func TestMetadataFailurePersistenceAndRecovery(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	id := recommend(t, s, u[0], u[1])
@@ -285,6 +292,7 @@ func TestMetadataFailurePersistenceAndRecovery(t *testing.T) {
 }
 
 func TestMetadataRetriesAreBoundedAndCancelled(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	recommend(t, s, u[0], u[1])
@@ -320,6 +328,7 @@ func TestMetadataRetriesAreBoundedAndCancelled(t *testing.T) {
 }
 
 func TestSessionsAndPasswordChangeAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	secret, err := testSession(t, s, u[0])
@@ -358,6 +367,7 @@ func TestSessionsAndPasswordChangeAtomicity(t *testing.T) {
 }
 
 func TestExportPrivacyAndSnapshot(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	id := recommend(t, s, u[0], u[1])
@@ -397,6 +407,7 @@ func TestExportPrivacyAndSnapshot(t *testing.T) {
 }
 
 func TestStaleCredentialsCannotCreateSession(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	_, hash, err := s.Credentials(ctx, "alice")
@@ -416,6 +427,7 @@ func TestStaleCredentialsCannotCreateSession(t *testing.T) {
 }
 
 func TestConcurrentSubmissionsRemainDistinctAndComplete(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	var wg sync.WaitGroup
@@ -444,6 +456,7 @@ func TestConcurrentSubmissionsRemainDistinctAndComplete(t *testing.T) {
 }
 
 func TestSnapshotSchemaValidation(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	for _, table := range []string{"sessions", "comments", "metadata_jobs", "member_profiles"} {
 		path := filepath.Join(t.TempDir(), "snapshot.db")

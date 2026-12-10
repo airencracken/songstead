@@ -38,6 +38,7 @@ func secretFromPage(t *testing.T, body, kind string) string {
 	return html.UnescapeString(m[1])
 }
 func TestOwnerAdministrationEndToEnd(t *testing.T) {
+	t.Parallel()
 	a, u, owner := ownerBrowser(t)
 	a.config.Version = "0.2.0-test"
 	for _, path := range []string{"/admin", "/admin/settings", "/admin/users", "/admin/invites", "/invites", "/account", "/about"} {
@@ -122,6 +123,7 @@ func TestOwnerAdministrationEndToEnd(t *testing.T) {
 	_ = u
 }
 func TestAdministrationPermissionAndCSRFContracts(t *testing.T) {
+	t.Parallel()
 	a, u, owner := ownerBrowser(t)
 	member := login(t, a, "alice")
 	anon := &browser{t: t, a: a, cookies: map[string]*http.Cookie{}}
@@ -174,6 +176,7 @@ func stateUserID(t *testing.T, a *App, name string) int64 {
 	return u.ID
 }
 func TestRecoveryAndSuspensionThroughBrowser(t *testing.T) {
+	t.Parallel()
 	a, u, owner := ownerBrowser(t)
 	alice := login(t, a, "alice")
 	target := strconv.FormatInt(u[0], 10)
@@ -224,6 +227,7 @@ func TestRecoveryAndSuspensionThroughBrowser(t *testing.T) {
 	}
 }
 func TestSettingsInvalidDraftEscapingAndBlankIntegration(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	values := settingsValues()
 	values.Set("name", "<script>alert(1)</script>")
@@ -288,6 +292,7 @@ func imageRequest(t *testing.T, b *browser, files map[string][][]byte, fields ur
 	return w
 }
 func TestBrandingMultipartRoutesAndAtomicity(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	var out bytes.Buffer
 	if err := png.Encode(&out, image.NewGray(image.Rect(0, 0, 3, 2))); err != nil {
@@ -340,6 +345,7 @@ func TestBrandingMultipartRoutesAndAtomicity(t *testing.T) {
 }
 
 func TestAccountPasswordAndAdminMethodContracts(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	member := login(t, a, "alice")
 	for _, values := range []url.Values{

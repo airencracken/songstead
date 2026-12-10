@@ -17,6 +17,7 @@ import (
 )
 
 func TestNewPasswordsGetPlainReasons(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ secret, confirmation, want string }{
 		{"a-long-test-password", "a-long-test-password", ""},
 		{"a-long-test-password", "a-different-password", "The two passwords don't match."},
@@ -31,6 +32,7 @@ func TestNewPasswordsGetPlainReasons(t *testing.T) {
 }
 
 func TestPasswordFormsExplainTheRule(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	alice := login(t, a, "alice")
 	long := strings.Repeat("é", 40) // 40 characters, 80 bytes
@@ -50,6 +52,7 @@ func TestPasswordFormsExplainTheRule(t *testing.T) {
 // suite.js moves a copy input into its own row, so each one needs an explicit
 // label, not a wrapping one.
 func TestOneTimeLinksGetCopyButtons(t *testing.T) {
+	t.Parallel()
 	_, users, owner := ownerBrowser(t)
 	copyInput := regexp.MustCompile(`<input id="([a-z-]+)"[^>]*data-comfy-copy`)
 	w := owner.request("POST", "/invites", url.Values{"max_uses": {"1"}, "days": {"7"}})
@@ -63,6 +66,7 @@ func TestOneTimeLinksGetCopyButtons(t *testing.T) {
 }
 
 func TestBackupFailuresShowOnlyTheSummary(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	var out bytes.Buffer
 	p := page{User: &store.User{Role: "owner"}, Backups: autobackup.Status{Enabled: true, LastError: "open /var/lib/songstead/backups: permission denied"}}
@@ -77,6 +81,7 @@ func TestBackupFailuresShowOnlyTheSummary(t *testing.T) {
 // Upload limits are binary values, and the copy names them in IEC units from
 // the same constant, so the two cannot drift apart.
 func TestUploadLimitCopyMatchesTheLimit(t *testing.T) {
+	t.Parallel()
 	if brandimage.MaxBytes != 2<<20 {
 		t.Fatalf("image limit is %d bytes, want 2 MiB", brandimage.MaxBytes)
 	}

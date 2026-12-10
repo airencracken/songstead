@@ -14,6 +14,7 @@ import (
 )
 
 func TestMemberProfileRoutesOwnershipPrivacyAndExport(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	alice, bobby := login(t, a, "alice"), login(t, a, "bobby")
 	path := fmt.Sprintf("/members/%d", ids[0])
@@ -105,6 +106,7 @@ func TestMemberProfileRoutesOwnershipPrivacyAndExport(t *testing.T) {
 }
 
 func TestMemberProfileFormArraysAreRouteScoped(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	b := login(t, a, "alice")
 	for _, test := range []struct {

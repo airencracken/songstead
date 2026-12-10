@@ -11,6 +11,7 @@ import (
 )
 
 func TestSongLikesArePrivateAndSharedAcrossRecommendations(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	first := recommend(t, s, users[0], users[1])
@@ -73,6 +74,7 @@ func TestSongLikesArePrivateAndSharedAcrossRecommendations(t *testing.T) {
 }
 
 func TestSongLikePermissionsSchemaAndAtomicity(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, users[0], users[1])
@@ -129,6 +131,7 @@ func TestSongLikePermissionsSchemaAndAtomicity(t *testing.T) {
 }
 
 func TestLikedSongFilterPaginationAndURLProperties(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	var likedIDs []int64
@@ -168,6 +171,7 @@ func TestLikedSongFilterPaginationAndURLProperties(t *testing.T) {
 }
 
 func TestSongLikesMigrationAndSnapshots(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	ctx := t.Context()
 	first := recommend(t, s, users[0], users[1])
@@ -235,6 +239,7 @@ func TestSongLikesMigrationAndSnapshots(t *testing.T) {
 }
 
 func TestSongLikeMigrationFailureIsAtomic(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	id := recommend(t, s, users[0], users[1])
 	if err := s.React(t.Context(), users[1], id, Reaction{"saved", 1, "Keep this note"}); err != nil {

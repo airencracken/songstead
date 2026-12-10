@@ -10,6 +10,7 @@ import (
 )
 
 func TestRecentAudienceIsolationAndPrivateState(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	group, err := s.SaveGroup(ctx, u[0], 0, "Just us", []int64{u[1]})
@@ -116,6 +117,7 @@ func TestRecentAudienceIsolationAndPrivateState(t *testing.T) {
 }
 
 func TestRecentPaginationIgnoresPrivatePosts(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	var shared []int64
@@ -145,6 +147,7 @@ func TestRecentPaginationIgnoresPrivatePosts(t *testing.T) {
 }
 
 func TestRecentSchemaAudienceConstraints(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	group, err := s.SaveGroup(ctx, u[0], 0, "Private group", nil)
@@ -174,6 +177,7 @@ func TestRecentSchemaAudienceConstraints(t *testing.T) {
 }
 
 func TestRecentSharingAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	if _, err := s.db.Exec(`CREATE TRIGGER fail_destination BEFORE INSERT ON recommendation_destinations BEGIN SELECT RAISE(ABORT,'cannot deliver'); END`); err != nil {
 		t.Fatal(err)
@@ -190,6 +194,7 @@ func TestRecentSharingAtomicity(t *testing.T) {
 }
 
 func TestRecentMigrationKeepsExistingGiftsPrivate(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
 	if err != nil {
@@ -246,6 +251,7 @@ func TestRecentMigrationKeepsExistingGiftsPrivate(t *testing.T) {
 }
 
 func TestRecentAudienceProperties(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	var serial int
 	sharedIDs := map[int64]bool{}

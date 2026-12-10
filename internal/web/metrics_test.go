@@ -9,6 +9,7 @@ import (
 )
 
 func TestOwnerMetricsTotalsPermissionsAndFailure(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	metrics, err := a.store.Metrics(t.Context(), time.Now())
 	if err != nil || len(metrics) < 5 || metrics[0].Value != 4 {

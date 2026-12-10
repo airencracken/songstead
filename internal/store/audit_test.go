@@ -16,6 +16,7 @@ import (
 // same paths with realistic volumes (see scale_test.go).
 
 func TestGroupsRejectUnknownAndSuspendedMembers(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	if _, err := s.SaveGroup(ctx, u[0], 0, "Pals", []int64{u[1], 999999}); !errors.Is(err, ErrInvalid) {
@@ -49,6 +50,7 @@ func TestGroupsRejectUnknownAndSuspendedMembers(t *testing.T) {
 }
 
 func TestSharingParametersKeepOneSong(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	first, err := s.ShareMusic(ctx, u[0], "https://soundcloud.com/artist/track?si=abc123&utm_source=clipboard&utm_medium=text", "", "", "", "")
@@ -90,6 +92,7 @@ func TestSharingParametersKeepOneSong(t *testing.T) {
 }
 
 func TestMigrationRekeysSharedLinksWithoutMerging(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
 	if err != nil {
@@ -191,6 +194,7 @@ func TestMigrationRekeysSharedLinksWithoutMerging(t *testing.T) {
 }
 
 func TestCommentTimestampsAttachToTheirComments(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	id, err := s.ShareMusic(ctx, u[0], "https://youtu.be/dQw4w9WgXcQ", "", "track", "Song", "")
@@ -243,6 +247,7 @@ func TestCommentTimestampsAttachToTheirComments(t *testing.T) {
 }
 
 func TestQueueMovesWriteOnlyShiftedSongs(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	for i := range 5 {
@@ -313,6 +318,7 @@ CREATE TRIGGER count_rank_inserts AFTER INSERT ON music_queue_order BEGIN INSERT
 // Each source of the shelf and history must still reach the viewer now that
 // those views read indexed candidates.
 func TestShelfAndHistoryKeepEverySource(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	viewer, friend, other := u[0], u[1], u[2]
@@ -404,6 +410,7 @@ func TestShelfAndHistoryKeepEverySource(t *testing.T) {
 
 // The read paths measured by the scale test must keep using their indexes.
 func TestReadPathsUseIndexes(t *testing.T) {
+	t.Parallel()
 	s, err := Open(filepath.Join(t.TempDir(), "songstead.db"))
 	if err != nil {
 		t.Fatal(err)

@@ -11,6 +11,7 @@ import (
 )
 
 func TestGroupPermissionsProvenanceAndRemoval(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	g, err := s.SaveGroup(ctx, u[0], 0, "Music room", []int64{u[1]})
@@ -45,6 +46,7 @@ func TestGroupPermissionsProvenanceAndRemoval(t *testing.T) {
 	}
 }
 func TestDuplicateMusicKeepsContextAndPrivateState(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	one := recommend(t, s, u[0], u[1])
@@ -72,6 +74,7 @@ func TestDuplicateMusicKeepsContextAndPrivateState(t *testing.T) {
 	}
 }
 func TestAnnotationsAtomicityAndRecordingSelection(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, u[0], u[1])
@@ -120,6 +123,7 @@ func TestAnnotationsAtomicityAndRecordingSelection(t *testing.T) {
 	}
 }
 func TestSpoilerVisibilityMultipleOffsets(t *testing.T) {
+	t.Parallel()
 	c := []Comment{{ID: 1, Body: "ordinary"}, {ID: 2, Body: "spoiler", Offsets: []Offset{{RecordingID: 4, Seconds: 1}, {RecordingID: 4, Seconds: 30}}}}
 	tracks := []Recording{{ID: 4, Position: 10}}
 	if got := VisibleComments(c, tracks, "spoiler-free", false); len(got) != 1 {
@@ -140,6 +144,7 @@ func TestSpoilerVisibilityMultipleOffsets(t *testing.T) {
 	}
 }
 func TestReactionAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	id := recommend(t, s, u[0], u[1])
 	s.db.Exec("CREATE TRIGGER fail_state BEFORE INSERT ON music_states BEGIN SELECT RAISE(ABORT,'fail'); END")
@@ -153,6 +158,7 @@ func TestReactionAtomicity(t *testing.T) {
 	}
 }
 func TestV1MigrationMergesMusicWithoutLosingGifts(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -190,6 +196,7 @@ func TestV1MigrationMergesMusicWithoutLosingGifts(t *testing.T) {
 }
 
 func TestAccountExportRetainsPrivateAnnotationSettingsAndReferences(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	id := recommend(t, s, u[0], u[1])
 	s.AddComment(t.Context(), u[1], id, "at 2:43")
@@ -205,6 +212,7 @@ func TestAccountExportRetainsPrivateAnnotationSettingsAndReferences(t *testing.T
 }
 
 func TestQuietSchemaConstraints(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	id := recommend(t, s, u[0], u[1])
 	s.AddComment(t.Context(), u[1], id, "at 1:00")
@@ -234,6 +242,7 @@ func TestQuietSchemaConstraints(t *testing.T) {
 }
 
 func TestMusicPaginationRetainsAllDuplicateContexts(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	for i := 0; i < 55; i++ {
 		recommend(t, s, u[0], u[1])
@@ -249,6 +258,7 @@ func TestMusicPaginationRetainsAllDuplicateContexts(t *testing.T) {
 }
 
 func TestListeningPositionsArePrivateBoundedAndAtomic(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	id := recommend(t, s, u[0], u[1])
 	tracks, _ := s.Recordings(t.Context(), u[0], id)

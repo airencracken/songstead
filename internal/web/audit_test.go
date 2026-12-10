@@ -9,6 +9,7 @@ import (
 
 // An unknown or malformed group member is a bad request, never a server error.
 func TestGroupFormRefusesUnknownMembers(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	b := login(t, a, "alice")
 	for _, values := range []url.Values{

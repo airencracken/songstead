@@ -9,6 +9,7 @@ import (
 )
 
 func TestDisplayTimezoneAccountRoutesAndRendering(t *testing.T) {
+	t.Parallel()
 	a, users, _ := ownerBrowser(t)
 	c := login(t, a, "alice")
 	if w := c.request("GET", "/account", nil); w.Code != 200 || !strings.Contains(w.Body.String(), `value="UTC"`) {

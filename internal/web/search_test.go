@@ -12,6 +12,7 @@ import (
 )
 
 func TestSearchRoutesPrivacySpoilersAndPagination(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	ctx := t.Context()
 	b := login(t, a, "carol")

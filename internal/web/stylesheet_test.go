@@ -20,6 +20,7 @@ func stylesheet(t *testing.T) string {
 
 // Meta text stays readable: no font size below 12px, with rem at 16px.
 func TestStylesheetKeepsTwelvePixelFloor(t *testing.T) {
+	t.Parallel()
 	css := stylesheet(t)
 	sizes := regexp.MustCompile(`(?:font-size:\s*|font:\s*(?:\d+\s+)?)(\d*\.?\d+)(px|rem|em)`).FindAllStringSubmatch(css, -1)
 	if len(sizes) == 0 {
@@ -47,6 +48,7 @@ func TestStylesheetKeepsTwelvePixelFloor(t *testing.T) {
 // Each top-level selector is declared once, so later overrides cannot hide
 // the rule a reader edits.
 func TestStylesheetHasNoPatchedOverrides(t *testing.T) {
+	t.Parallel()
 	css := stylesheet(t)
 	if strings.Count(css, "@media") > 0 {
 		css = css[:strings.Index(css, "@media")]
@@ -70,6 +72,7 @@ func TestStylesheetHasNoPatchedOverrides(t *testing.T) {
 // directly. Defining the older names Comfylib still falls back to (--bg,
 // --panel, --text and so on) would loop through the deprecated fallback.
 func TestStylesheetMapsSharedTokensOnce(t *testing.T) {
+	t.Parallel()
 	css := stylesheet(t)
 	block := regexp.MustCompile(`(?s)\n:root\s*\{(.*?)\}`).FindStringSubmatch(css)
 	if block == nil {

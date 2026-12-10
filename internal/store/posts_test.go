@@ -9,6 +9,7 @@ import (
 )
 
 func TestPostEditingIsolationAndDeletion(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, u[0], u[1])
@@ -77,6 +78,7 @@ func TestPostEditingIsolationAndDeletion(t *testing.T) {
 }
 
 func TestPostEditsRollbackAndSnapshots(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	id := recommend(t, s, u[0], u[1])
@@ -145,6 +147,7 @@ func TestPostEditsRollbackAndSnapshots(t *testing.T) {
 }
 
 func TestPostAuthorsAcrossAudiences(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	group, err := s.SaveGroup(ctx, u[0], 0, "Music friends", []int64{u[1]})
@@ -192,6 +195,7 @@ func TestPostAuthorsAcrossAudiences(t *testing.T) {
 }
 
 func TestPostEditsSchemaNineUpgrade(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	raw := "https://youtube.com/playlist?list=OLAK5uy_mEf5zzrxJlXov2xQ1Ph7o0cgPF7XfSJ00&si=share"

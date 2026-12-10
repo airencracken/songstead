@@ -30,6 +30,7 @@ func animatedPicture(t *testing.T) []byte {
 }
 
 func TestProfilesAtomicityMotionPrivacyAndSchema(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	if err := s.SetPicture(ctx, u[0], animatedPicture(t)); err != nil {
@@ -90,6 +91,7 @@ func TestProfilesAtomicityMotionPrivacyAndSchema(t *testing.T) {
 }
 
 func TestLabelChoicesAndPreviewAudience(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	_, err := s.ShareLabeledMusic(ctx, u[0], "https://music.example/a", "", "track", "Visible", "", Labels{"Jazz", []string{"Acoustic"}})
@@ -133,6 +135,7 @@ func TestLabelChoicesAndPreviewAudience(t *testing.T) {
 }
 
 func TestSchemaSixUpgradeRetriesMissingArtwork(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := t.Context()
 	first, err := s.Recommend(ctx, u[0], u[1], "https://youtu.be/dQw4w9WgXcQ", "")

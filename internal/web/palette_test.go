@@ -17,6 +17,7 @@ func htmlTag(t *testing.T, body string) string {
 }
 
 func TestOwnerPicksTheSitePalette(t *testing.T) {
+	t.Parallel()
 	a, _, owner := ownerBrowser(t)
 	guest := &browser{t: t, a: a, cookies: map[string]*http.Cookie{}}
 	tag := htmlTag(t, guest.request("GET", "/login", nil).Body.String())
@@ -58,6 +59,7 @@ func TestOwnerPicksTheSitePalette(t *testing.T) {
 }
 
 func TestPagesUseTheSharedThemeScriptAndPicker(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	body := login(t, a, "alice").request("GET", "/shelf", nil).Body.String()
 	head := body[:strings.Index(body, "</head>")]

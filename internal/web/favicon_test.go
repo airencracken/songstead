@@ -14,6 +14,7 @@ import (
 )
 
 func TestFaviconLinksAndHTTPContracts(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	anonymous := &browser{t: t, a: a, cookies: map[string]*http.Cookie{}}
 	for _, b := range []*browser{anonymous, login(t, a, "alice")} {

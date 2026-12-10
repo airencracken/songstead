@@ -26,6 +26,7 @@ func adminFixture(t *testing.T) (*Store, []int64, int64) {
 	return s, users, owner
 }
 func TestSettingsPersistenceDefaultsAndPermissions(t *testing.T) {
+	t.Parallel()
 	s, u, owner := adminFixture(t)
 	ctx := t.Context()
 	defaults := DefaultSettings("https://music.example.org", "https://boards.example.org")
@@ -73,6 +74,7 @@ func TestSettingsPersistenceDefaultsAndPermissions(t *testing.T) {
 	}
 }
 func TestInvitationLifecycleAndAtomicJoin(t *testing.T) {
+	t.Parallel()
 	s, u, owner := adminFixture(t)
 	ctx := t.Context()
 	if _, err := s.CreateInvitation(ctx, u[0], "Alice", 1, 7); !errors.Is(err, ErrForbidden) {
@@ -172,6 +174,7 @@ func TestInvitationLifecycleAndAtomicJoin(t *testing.T) {
 	}
 }
 func TestInvitationExpiryPolicyAndAdversarialInputs(t *testing.T) {
+	t.Parallel()
 	s, _, owner := adminFixture(t)
 	ctx := t.Context()
 	raw, err := s.CreateInvitation(ctx, owner, "", 0, 0)
@@ -217,6 +220,7 @@ func TestInvitationExpiryPolicyAndAdversarialInputs(t *testing.T) {
 	}
 }
 func TestLastOwnerSuspensionAndPrivilegeAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u, owner := adminFixture(t)
 	ctx := t.Context()
 	for _, v := range []struct{ action, value string }{{"role", "member"}, {"suspended", "1"}} {
@@ -289,6 +293,7 @@ func TestLastOwnerSuspensionAndPrivilegeAtomicity(t *testing.T) {
 	}
 }
 func TestRecoverySingleUseExpiryAndAtomicity(t *testing.T) {
+	t.Parallel()
 	s, u, owner := adminFixture(t)
 	ctx := t.Context()
 	if _, err := s.CreatePasswordReset(ctx, u[0], u[1]); !errors.Is(err, ErrForbidden) {
@@ -377,6 +382,7 @@ func TestRecoverySingleUseExpiryAndAtomicity(t *testing.T) {
 	}
 }
 func TestAdministrationSchemaMigrationAndSnapshot(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
 	if err != nil {
@@ -427,6 +433,7 @@ func TestAdministrationSchemaMigrationAndSnapshot(t *testing.T) {
 	}
 }
 func TestSettingsAdversarialProperty(t *testing.T) {
+	t.Parallel()
 	property := func(raw string) bool {
 		v := DefaultSettings("", "")
 		v.Name = raw
@@ -441,6 +448,7 @@ func TestSettingsAdversarialProperty(t *testing.T) {
 	}
 }
 func TestBrandingAtomicityAndPrivacy(t *testing.T) {
+	t.Parallel()
 	s, u, owner := adminFixture(t)
 	var out bytes.Buffer
 	if err := png.Encode(&out, image.NewGray(image.Rect(0, 0, 2, 2))); err != nil {
@@ -484,6 +492,7 @@ func TestBrandingAtomicityAndPrivacy(t *testing.T) {
 }
 
 func TestSuspendedStaleSessionRejected(t *testing.T) {
+	t.Parallel()
 	s, u, _ := adminFixture(t)
 	_, hash, err := s.Credentials(t.Context(), "alice")
 	if err != nil {
@@ -506,6 +515,7 @@ func TestSuspendedStaleSessionRejected(t *testing.T) {
 }
 
 func TestConcurrentLastOwnerAcrossDatabaseHandles(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	first, err := Open(path)
 	if err != nil {

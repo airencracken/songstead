@@ -39,6 +39,7 @@ func sorted(ids ...int64) []int64 {
 }
 
 func TestLookBackAudiencesAndBoundaries(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	viewer, friend, other := u[0], u[1], u[2]
@@ -130,6 +131,7 @@ func TestLookBackAudiencesAndBoundaries(t *testing.T) {
 }
 
 func TestLookBackKeepsPrivateStatePrivate(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	viewer, friend, other := u[0], u[1], u[2]
@@ -174,6 +176,7 @@ func TestLookBackKeepsPrivateStatePrivate(t *testing.T) {
 }
 
 func TestLookBackTalkedFollowsSpoilerRules(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	viewer, friend, other := u[0], u[1], u[2]
@@ -230,6 +233,7 @@ func TestLookBackTalkedFollowsSpoilerRules(t *testing.T) {
 }
 
 func TestLookBackNewArtists(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	viewer, friend, other := u[0], u[1], u[2]
@@ -270,6 +274,7 @@ func TestLookBackNewArtists(t *testing.T) {
 }
 
 func TestLookBackPagination(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	for i := range 61 {
@@ -308,6 +313,7 @@ func TestLookBackPagination(t *testing.T) {
 }
 
 func TestLookBackRejectsBadQueries(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	for _, q := range []LookBackQuery{
@@ -336,6 +342,7 @@ func TestLookBackRejectsBadQueries(t *testing.T) {
 
 // A failure part way through returns no sections rather than a partial page.
 func TestLookBackFailsWhole(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	ctx := context.Background()
 	id, err := s.ShareMusic(ctx, u[1], "https://example.org/x", "", "", "", "")
@@ -355,6 +362,7 @@ func TestLookBackFailsWhole(t *testing.T) {
 // Property: for random instances, the audiences partition the month, every
 // page item falls inside the month, and paging covers the total exactly.
 func TestLookBackPartitionProperty(t *testing.T) {
+	t.Parallel()
 	rng := rand.New(rand.NewPCG(3, 2026))
 	for round := range 4 {
 		s, u := fixture(t)

@@ -10,6 +10,7 @@ import (
 )
 
 func TestDiscussionReturnRoutesKeepAuthorizationAndConfirmation(t *testing.T) {
+	t.Parallel()
 	a, u := fixture(t)
 	a.config.BaseURL = "https://music.example"
 	a.config.WitmootURL = "https://board.example"

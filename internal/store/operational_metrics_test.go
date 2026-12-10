@@ -21,6 +21,7 @@ func detailTableExists(t *testing.T, s *Store) bool {
 }
 
 func TestSignInRecordsNoPerAccountActivity(t *testing.T) {
+	t.Parallel()
 	s, users := fixture(t)
 	for range 3 {
 		_, hash, err := s.Credentials(context.Background(), "alice")
@@ -41,6 +42,7 @@ func TestSignInRecordsNoPerAccountActivity(t *testing.T) {
 }
 
 func TestSchema12RemovesStoredActivity(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
 	if err != nil {
@@ -76,6 +78,7 @@ func TestSchema12RemovesStoredActivity(t *testing.T) {
 }
 
 func TestSchema12MigrationRemovesDetailInsideTheMigration(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "songstead.db")
 	s, err := Open(path)
 	if err != nil {
@@ -105,6 +108,7 @@ func TestSchema12MigrationRemovesDetailInsideTheMigration(t *testing.T) {
 }
 
 func TestSnapshotAcceptsSchema12(t *testing.T) {
+	t.Parallel()
 	s, _ := fixture(t)
 	target := filepath.Join(t.TempDir(), "backup.db")
 	if err := s.Backup(context.Background(), target); err != nil {
@@ -116,6 +120,7 @@ func TestSnapshotAcceptsSchema12(t *testing.T) {
 }
 
 func TestSharedMetricsStorageWithThisDriver(t *testing.T) {
+	t.Parallel()
 	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "metrics.db"))
 	if err != nil {
 		t.Fatal(err)
