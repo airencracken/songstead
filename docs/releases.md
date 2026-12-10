@@ -11,12 +11,12 @@ music service account. After installing, create the first owner with
 On amd64, using the GitHub CLI:
 
 ```sh
-gh release download v0.22.1 --repo airencracken/songstead \
-    --pattern songstead_0.22.1_linux_amd64.tar.gz \
-    --pattern songstead_0.22.1_checksums.txt
-sha256sum --check --ignore-missing songstead_0.22.1_checksums.txt
-tar -xzf songstead_0.22.1_linux_amd64.tar.gz
-cd songstead_0.22.1_linux_amd64
+gh release download v0.23.0 --repo airencracken/songstead \
+    --pattern songstead_0.23.0_linux_amd64.tar.gz \
+    --pattern songstead_0.23.0_checksums.txt
+sha256sum --check --ignore-missing songstead_0.23.0_checksums.txt
+tar -xzf songstead_0.23.0_linux_amd64.tar.gz
+cd songstead_0.23.0_linux_amd64
 ./songstead --version
 ```
 
@@ -33,7 +33,7 @@ keywords as the overlay guide describes:
 
 ```sh
 emaint sync -r comfyware
-emerge --ask =www-apps/songstead-0.22.1::comfyware
+emerge --ask =www-apps/songstead-0.23.0::comfyware
 ```
 
 ## Build the published source
@@ -41,7 +41,7 @@ emerge --ask =www-apps/songstead-0.22.1::comfyware
 Source builds need Go 1.26.11 or newer and use the published Comfylib v0.15.0:
 
 ```sh
-git clone --branch v0.22.1 https://github.com/airencracken/songstead.git
+git clone --branch v0.23.0 https://github.com/airencracken/songstead.git
 cd songstead
 GOWORK=off make check build
 ```
@@ -50,7 +50,10 @@ GOWORK=off make check build
 
 Back up the stopped data directory first and keep that copy for a downgrade.
 Startup applies migrations, and an older binary cannot open a migrated
-database. This release keeps the current database schema. Upgrading from before 0.19.1 adds schema 14 for listening queue order. Upgrading from
+database. This release adds schema 16 (indexes for large instances and
+re-keyed shared links) and schema 17 (API keys). Upgrading from before 0.22.0
+also adds schema 15 for playlists, and from before 0.19.1 schema 14 for
+listening queue order. Upgrading from
 0.15 or 0.16 also removes old sign-in and view records. Upgrading from 0.12 or earlier also builds the
 search index (schema 11) on first start. See the [changelog](../CHANGELOG.md)
 for each release.

@@ -1,23 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.23.0
 
-- **API keys.** Under Your settings, create a key that can read your listening
-  queue, for an Overlook widget or similar. Keys hold only the permissions you
-  tick, starting with Read; a key with none cannot be created, and creating
-  one asks for your current password. The full key is
-  shown once and only a fingerprint is stored. `GET /api/v1/queue` returns
-  your queue in order with title, artist, service, link, listening status and
-  position, a page at a time. A password reset (recovery link or
-  `songstead set-password`) revokes the member's keys; changing your own
-  password keeps them and tells you how many still work. See
-  [the API](docs/api.md).
 - **Look back** shows a month of music friends shared with you: the most
   talked about, what you kept, artists new to you, and everything else. Choose
   an earlier month or one audience (shared with everyone, sent to you, or a
   group). Recent offers last month's look back during the first week of a
   month. Months follow your display time zone, and nobody else's listening
   status, notes or likes are shown or used.
+- **API keys.** Under Your settings, create a key that can read your listening
+  queue, for an Overlook widget or similar. Keys hold only the permissions you
+  tick, starting with Read; a key with none cannot be created, and creating
+  one asks for your current password. The full key is shown once and only a
+  fingerprint is stored. `GET /api/v1/queue` returns your queue in order with
+  title, artist, service, link, listening status and position, a page at a
+  time. Each member can hold up to 10 keys. See [the API](docs/api.md).
+- A password reset, through an owner's recovery link or
+  `songstead set-password`, revokes all of the member's API keys. Changing
+  your own password keeps them, and the sign-in page says how many still work
+  and takes you to them so you can revoke any you no longer trust.
 - Recent, your shelf, history, liked songs and the listening queue stay quick
   on large instances. Opening Recent with 20,000 recommendations went from
   about 115 ms to under 20 ms in the new scale test (`make test-scale`).
@@ -29,8 +30,29 @@
 - Saving a group with an unknown or suspended member is refused with a clear
   error instead of a server error.
 
-Back up your data directory before upgrading. Songstead adds database schema 16
-with indexes for these pages and schema 17 for API keys.
+### For owners and operators
+
+- Back up the stopped data directory before upgrading and keep it for a
+  downgrade. Startup applies schema 16, which adds indexes for the pages
+  above and re-keys existing shared links, and schema 17, which adds the API
+  key table. Both run once on first start; an older binary cannot open the
+  upgraded database.
+- No settings change. The API is served under `/api/` by the same listener
+  as the pages, so a reverse proxy that forwards all paths needs no change.
+  It takes keys only from the `Authorization` header and never accepts
+  sign-in cookies.
+- Backups and `songstead rehearse-restore` include API key fingerprints.
+  Restoring an older backup brings back the keys it held, including any
+  revoked since, so revoke them again after a restore.
+- Suspending a member stops their keys until the account is restored.
+- Continuous integration runs the main checks and the mutation tests as
+  parallel jobs, and the store and web tests run in parallel, which roughly
+  halves the time of the race tests. `make check` still runs everything
+  locally, and `make test-mutation-shard MUTATION_SHARD=I/N` runs one part of
+  the mutation tests.
+- This release uses Comfylib 0.15.0 and go-jose 4.1.6. The go-jose update
+  fixes crashes and excessive memory use from malformed ComfySSO sign-in
+  tokens and keys (GO-2026-6810, GO-2026-6812 and GO-2026-6813).
 
 ## 0.22.1
 

@@ -24,9 +24,10 @@ Publishing changes no running service, DNS, proxy or user data.
 ## Upgrade notes for operators
 
 Back up the stopped data directory before upgrading. The current Songstead
-schema is 12. Schema 11 builds a search index on first start, which takes a
-while on large libraries. Schema 12 deletes per-account and per-item activity
-records. To downgrade, restore the matching pre-upgrade backup. Account export
+schema is 17. Schema 16 adds read indexes and re-keys shared links, and schema
+17 adds API keys. Schema 11 builds a search index on first start, which takes
+a while on large libraries. Schema 12 deletes per-account and per-item
+activity records. To downgrade, restore the matching pre-upgrade backup. Account export
 format 6 is unchanged.
 
 See [installation](releases.md), [containers](containers.md) and
