@@ -3,7 +3,7 @@ VERSION ?= $(shell cat VERSION)
 GOCACHE ?= /tmp/songstead-go-cache
 export GOCACHE
 
-.PHONY: help build test test-race test-js test-mutations test-sandbox test-cli test-browser test-scale check demo
+.PHONY: help build test test-race test-js test-mutations test-mutation-shard test-sandbox test-cli test-browser test-scale check check-base demo
 help:
 	@echo 'Songstead: make build, test, test-race, test-js, test-mutations, check, demo'
 build:
@@ -24,7 +24,23 @@ test-cli: build
 	python3 scripts/test_cli.py
 	python3 "$$(go list -m -f '{{.Dir}}' github.com/airencracken/comfylib)/tools/check_password_cli.py" --binary bin/songstead --command create-owner --data-env SONGSTEAD_DATA_DIR --prompt "Password: " --confirmation "Confirm password: "
 	python3 "$$(go list -m -f '{{.Dir}}' github.com/airencracken/comfylib)/tools/check_setup.py" --binary bin/songstead --app songstead
-check: test-suite-assets test-config test-design-mutations test-containers test-race test-js test-mutations test-packaging test-cli
+# Shard MUTATION_SHARD=I/N of the entries test-mutations tests; shards 0 to
+# N-1 together test every entry once. See scripts/mutation_shard.py.
+test-mutation-shard:
+	@dir=$$(mktemp -d) || exit 1; \
+		table=$$(python3 scripts/mutation_shard.py "$(MUTATION_SHARD)" "$$dir" scripts/mutations.json scripts/mutations/search_index.json); \
+		status=$$?; \
+		if [ "$$status" -eq 0 ]; then python3 scripts/comfy.py mutate "$$table"; status=$$?; fi; \
+		rm -r -- "$$dir" || exit 1; \
+		exit "$$status"
+# check is check-base and test-mutations, run CHECK_JOBS steps at a time with
+# each step's output printed whole. CI runs check-base and the mutation
+# shards in parallel jobs instead.
+CHECK_JOBS ?= 4
+check:
+	@$(MAKE) --no-print-directory -j$(CHECK_JOBS) --output-sync=target check-base test-mutations
+check-base: test-suite-assets test-config test-design-mutations test-containers test-race test-js test-packaging test-cli
+	python3 scripts/test_mutation_shard.py
 	go vet ./...
 	@test -z "$$(gofmt -l cmd internal scripts)" || { echo 'Run gofmt on cmd, internal and scripts'; exit 1; }
 demo: build

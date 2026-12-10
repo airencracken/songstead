@@ -91,7 +91,7 @@ printf 'command <%s> args <%s> user <%s> umask <%s>\\n' "$command" "$command_arg
         for name in ("ci.yml", "release.yml"):
             workflow = (ROOT / ".github/workflows" / name).read_text()
             self.assertIn("install -y bubblewrap", workflow)
-            self.assertIn("make check test-sandbox build", workflow)
+            self.assertIn("make check-base test-sandbox build", workflow)
 
     def test_openrc_rejects_relative_and_adversarial_paths_before_changes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -196,7 +196,7 @@ printf 'command <%s> args <%s> user <%s> umask <%s>\\n' "$command" "$command_arg
         workflow=(ROOT/".github/workflows/release.yml").read_text()
         self.assertIn("HEAD origin/master",workflow)
         self.assertIn("git diff --exit-code -- go.mod go.sum",workflow)
-        self.assertIn("make check test-sandbox build",workflow)
+        self.assertIn("make check-base test-sandbox build",workflow)
         prepare=(ROOT/"scripts/release/prepare.sh").read_text()
         self.assertIn("export GOWORK=off",prepare)
         self.assertIn("go mod verify || exit 1",prepare)
@@ -235,7 +235,7 @@ printf 'command <%s> args <%s> user <%s> umask <%s>\\n' "$command" "$command_arg
         for requirement in ("GOWORK: 'off'", "shell: bash --noprofile --norc {0}",
                             "go mod download || exit 1", "go mod verify || exit 1",
                             "git diff --exit-code -- go.mod go.sum || exit 1",
-                            "make check test-sandbox build"):
+                            "make check-base test-sandbox build"):
             self.assertIn(requirement, workflow)
 
 if __name__=="__main__":unittest.main(verbosity=2)
