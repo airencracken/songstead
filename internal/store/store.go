@@ -205,7 +205,7 @@ func rekeySharedLinks(tx *sql.Tx) error {
 		var c change
 		var raw string
 		if err := rows.Scan(&c.id, &raw, &c.old); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		key, _, err := media.Identity(raw)
@@ -215,7 +215,7 @@ func rekeySharedLinks(tx *sql.Tx) error {
 		}
 	}
 	err = rows.Err()
-	rows.Close()
+	_ = rows.Close()
 	if err != nil {
 		return err
 	}

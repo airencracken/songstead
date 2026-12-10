@@ -202,7 +202,7 @@ func (s *Store) comments(ctx context.Context, viewer, id int64) ([]Comment, erro
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var comment int64
 		var o Offset

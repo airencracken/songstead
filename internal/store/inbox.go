@@ -273,7 +273,7 @@ func (s *Store) Browse(ctx context.Context, viewer int64, history bool, f Filter
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	list := []Recommendation{}
 	for rows.Next() {
 		r, err := scanRecommendation(rows)

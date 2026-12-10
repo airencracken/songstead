@@ -102,7 +102,7 @@ func (s *Store) lookBack(ctx context.Context, q LookBackQuery) (LookBack, error)
 	if err != nil {
 		return out, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := tx.QueryRowContext(ctx, `SELECT count(*),count(DISTINCT r.sender_id)`+lookBackFrom+` WHERE `+where, args...).Scan(&out.Total, &out.Friends); err != nil {
 		return out, err
 	}
@@ -200,7 +200,7 @@ func lookBackIDs(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]
 	if err != nil {
 		return nil, nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var ids []int64
 	var counts []int
 	for rows.Next() {
@@ -234,7 +234,7 @@ func recommendationsByID(ctx context.Context, tx *sql.Tx, viewer int64, ids []in
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		r, err := scanRecommendation(rows)
 		if err != nil {

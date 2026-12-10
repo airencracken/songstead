@@ -36,7 +36,7 @@ func seedScale(t testing.TB, s *Store, now time.Time, divisor int) []int64 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	exec := func(query string, args ...any) {
 		t.Helper()
 		if _, err := tx.ExecContext(ctx, query, args...); err != nil {
@@ -182,7 +182,7 @@ func TestScaleReadPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 	now := time.Now()
 	start := time.Now()
 	members := seedScale(t, s, now, 1)
@@ -337,7 +337,7 @@ func queryPlan(t *testing.T, s *Store, query string, args ...any) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	depth := map[int]int{0: 0}
 	var out strings.Builder
 	for rows.Next() {

@@ -139,7 +139,7 @@ func TestMigrationRekeysSharedLinksWithoutMerging(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 	keys := map[int64]string{}
 	rows, err := s.db.Query("SELECT id,canonical_key FROM media ORDER BY id")
 	if err != nil {
@@ -153,7 +153,7 @@ func TestMigrationRekeysSharedLinksWithoutMerging(t *testing.T) {
 		}
 		keys[id] = key
 	}
-	rows.Close()
+	_ = rows.Close()
 	if keys[1] != "https://soundcloud.com/a/b" || keys[2] != "https://soundcloud.com/a/b?si=two" || keys[3] != "https://example.org/song?si=keep" || keys[4] != "https://soundcloud.com/c/d" || keys[5] != "https://soundcloud.com/c/d?si=x" {
 		t.Fatal("unexpected keys after migration", keys)
 	}
@@ -169,7 +169,7 @@ func TestMigrationRekeysSharedLinksWithoutMerging(t *testing.T) {
 		}
 		recordings = append(recordings, key)
 	}
-	rows.Close()
+	_ = rows.Close()
 	if !slices.Equal(recordings, []string{"https://example.org/song?si=keep", "https://soundcloud.com/a/b", "https://soundcloud.com/a/b?si=two", "https://soundcloud.com/c/d?si=x"}) {
 		t.Fatal("recordings were not re-keyed with their music", recordings)
 	}
@@ -286,7 +286,7 @@ CREATE TRIGGER count_rank_inserts AFTER INSERT ON music_queue_order BEGIN INSERT
 		}
 		written = append(written, id)
 	}
-	rows.Close()
+	_ = rows.Close()
 	want := []int64{ranked[2].MediaID, ranked[3].MediaID}
 	slices.Sort(want)
 	if !slices.Equal(written, want) {
@@ -408,7 +408,7 @@ func TestReadPathsUseIndexes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 	ctx := context.Background()
 	// A tenth of the scale data gives SQLite realistic statistics quickly.
 	u := seedScale(t, s, time.Now(), 10)
@@ -418,7 +418,7 @@ func TestReadPathsUseIndexes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 		var out []string
 		for rows.Next() {
 			var id, parent, unused int
