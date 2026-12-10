@@ -310,7 +310,7 @@ func (a *App) resetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	a.cookie(w, r, "session", "", -1)
 	a.cookie(w, r, "csrf", "", -1)
-	http.Redirect(w, r, passwordChangedURL("revoked", revoked), 303)
+	http.Redirect(w, r, passwordChangedURL("revoked", revoked), http.StatusSeeOther)
 }
 func (a *App) account(w http.ResponseWriter, r *http.Request) {
 	a.showAccount(w, r, 200, page{})
@@ -340,7 +340,7 @@ func (a *App) changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	a.cookie(w, r, "session", "", -1)
 	a.cookie(w, r, "csrf", "", -1)
-	http.Redirect(w, r, passwordChangedURL("keys", kept), 303)
+	http.Redirect(w, r, passwordChangedURL("keys", kept), http.StatusSeeOther)
 }
 func (a *App) about(w http.ResponseWriter, r *http.Request) {
 	a.render(w, r, 200, page{View: "about", Title: "About this gathering"})

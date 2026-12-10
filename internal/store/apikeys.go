@@ -44,7 +44,7 @@ func (s *Store) CreateAPIKey(ctx context.Context, user int64, label, prefix, has
 	if err != nil {
 		return 0, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	var active bool
 	var held int
 	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0),(SELECT count(*) FROM api_keys WHERE user_id=?)`, user, user).Scan(&active, &held); err != nil {
@@ -74,7 +74,7 @@ func (s *Store) APIKeys(ctx context.Context, user int64) ([]APIKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var keys []APIKey
 	for rows.Next() {
 		var k APIKey

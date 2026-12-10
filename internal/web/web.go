@@ -610,7 +610,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	a.cookie(w, r, "session", session, 7*86400)
 	a.cookie(w, r, "csrf", token.SessionCSRF(session, "songstead-csrf-v1"), 86400)
 	if loginNext(r) == "api-keys" {
-		http.Redirect(w, r, "/account#api-keys", 303)
+		http.Redirect(w, r, "/account#api-keys", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/shelf", 303)

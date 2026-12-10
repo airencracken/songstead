@@ -29,7 +29,7 @@ func TestMalformedKeysAreRefusedOnShape(t *testing.T) {
 	for _, key := range []string{
 		"", "sgs", "sgs__", "sgs_abc_def", valid.Full + "_x", valid.Full[:len(valid.Full)-1],
 		strings.Replace(valid.Full, "sgs_", "imv_", 1), strings.ToUpper(valid.Full), " " + valid.Full,
-		strings.Replace(valid.Full, "_", "-", -1), valid.Full + "\n",
+		strings.ReplaceAll(valid.Full, "_", "-"), valid.Full + "\n",
 	} {
 		if _, ok := Split(key); ok || Bearer.Shape(key) {
 			t.Errorf("%q accepted", key)
