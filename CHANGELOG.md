@@ -2,7 +2,7 @@
 
 ## 0.23.1
 
-0.23.0 was tagged but never published, so 0.23.1 is the first release of this series and contains everything listed under 0.23.0. Its binaries are built with Go 1.26.12, which fixes standard library vulnerabilities GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052. Follow the upgrade notes under 0.23.0.
+0.23.0 was tagged but never published, so 0.23.1 is the first release of this series and contains everything listed under 0.23.0. Its binaries are built with Go 1.27.5, which fixes standard library vulnerabilities GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052. Follow the upgrade notes under 0.23.0.
 
 This release uses Comfylib 0.15.1.
 
