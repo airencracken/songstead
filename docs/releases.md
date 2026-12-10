@@ -38,7 +38,7 @@ emerge --ask =www-apps/songstead-0.22.1::comfyware
 
 ## Build the published source
 
-Source builds need Go 1.26.11 or newer and use the published Comfylib v0.13.0:
+Source builds need Go 1.26.11 or newer and use the published Comfylib v0.15.0:
 
 ```sh
 git clone --branch v0.22.1 https://github.com/airencracken/songstead.git
