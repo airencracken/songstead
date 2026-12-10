@@ -12,6 +12,8 @@ import (
 type QueueItem struct {
 	MediaID, RecommendationID int64
 	Title, Artist, URL        string
+	// Status is the member's own listening status: saved or revisit.
+	Status string
 }
 
 // queueEntry adds the stored queue position, when there is one, so a move can
@@ -37,7 +39,7 @@ WITH available AS (
  GROUP BY r.media_id
 )
 SELECT m.id,r.id,coalesce(r.title_override,m.title),coalesce(r.artist_override,m.artist),
- coalesce(nullif(r.source_url,''),m.original_url),coalesce(rank.position,-1)
+ coalesce(nullif(r.source_url,''),m.original_url),ms.listening,coalesce(rank.position,-1)
 FROM available q JOIN recommendations r ON r.id=q.recommendation_id JOIN media m ON m.id=q.media_id
 JOIN music_states ms ON ms.media_id=m.id AND ms.user_id=?
 LEFT JOIN music_queue_order rank ON rank.media_id=m.id AND rank.user_id=ms.user_id
@@ -54,7 +56,7 @@ func readQueue(ctx context.Context, db queueQuerier, viewer int64) ([]queueEntry
 	var queue []queueEntry
 	for rows.Next() {
 		var item queueEntry
-		if err := rows.Scan(&item.MediaID, &item.RecommendationID, &item.Title, &item.Artist, &item.URL, &item.rank); err != nil {
+		if err := rows.Scan(&item.MediaID, &item.RecommendationID, &item.Title, &item.Artist, &item.URL, &item.Status, &item.rank); err != nil {
 			return nil, err
 		}
 		item.ranked = item.rank >= 0

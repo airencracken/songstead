@@ -43,6 +43,8 @@ Current release: 0.22.1. See the [changelog](CHANGELOG.md).
   display time zone, and only your own listening status and likes appear.
 - Search titles, artists, genres, tags and messages you can see.
 - Edit or delete your own posts, keep a short profile, and export your history.
+- Create a read-only API key so a widget, such as one in Overlook, can show
+  what is next in your queue. See the [API](docs/api.md).
 
 Owners invite people, manage accounts and choose whether conversations happen
 here, in Witmoot, or both. See [how the inbox works](docs/quiet-inbox.md).

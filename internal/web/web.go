@@ -12,6 +12,7 @@ import (
 	"errors"
 	"github.com/airencracken/comfylib/admin"
 	"github.com/airencracken/comfylib/analytics"
+	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/brandimage"
 	"github.com/airencracken/comfylib/displaytime"
@@ -37,6 +38,7 @@ import (
 	"github.com/airencracken/comfylib/token"
 	"github.com/airencracken/comfylib/ui"
 	"github.com/airencracken/songstead/internal/annotations"
+	"github.com/airencracken/songstead/internal/apikeys"
 	"github.com/airencracken/songstead/internal/media"
 	"github.com/airencracken/songstead/internal/store"
 	"golang.org/x/crypto/bcrypt"
@@ -67,6 +69,7 @@ type App struct {
 	logins       *ratelimit.Window
 	previews     *ratelimit.Window
 	now          func() time.Time
+	api          *apiscope.Router
 	monitor      *analytics.Monitor
 	problems     problem.Writer
 }
@@ -85,6 +88,11 @@ type bundle struct {
 	Items   []recommendationCard
 }
 type page struct {
+	APIKeys      []store.APIKey
+	APIScopes    []apiscope.Scope
+	APIKeySecret string
+	APIKeyDraft  string
+
 	LookBack       store.LookBack
 	Month          lookBackMonth
 	LookBackPrompt *lookBackMonth
@@ -173,7 +181,14 @@ func New(s *store.Store, cfg Config) (*App, error) {
 		"recommendationLink": recommendationLink,
 		"listAnchor":         navigation.Anchor,
 		"lookBackURL":        lookBackURL,
-		"lookBackPage":       func(m lookBackMonth, offset int) template.URL { return lookBackURL(m.Value, m.Audience, offset) },
+		"apiScopeLabels": func(raw string) string {
+			grant, err := apikeys.Scopes.Parse(raw)
+			if err != nil {
+				return "unreadable permissions"
+			}
+			return grant.Labels()
+		},
+		"lookBackPage": func(m lookBackMonth, offset int) template.URL { return lookBackURL(m.Value, m.Audience, offset) },
 		"lookBackRow": func(item store.Recommendation, back string, anchor bool) lookBackRow {
 			return lookBackRow{Recommendation: item, Back: back, Anchor: anchor}
 		},
@@ -278,6 +293,10 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	mux.HandleFunc("GET /recommendations/{id}/discussion-return", a.signedIn(a.discussionReturn))
 	mux.HandleFunc("POST /recommendations/{id}/share", a.signedIn(a.share))
 	mux.HandleFunc("GET /account/export", a.signedIn(a.export))
+	mux.HandleFunc("POST /account/api-keys", a.signedIn(a.createAPIKey))
+	mux.HandleFunc("POST /account/api-keys/{id}/revoke", a.signedIn(a.revokeAPIKey))
+	a.api = a.apiRoutes()
+	mux.Handle(apiPrefix, a.api)
 	if err = a.registerTwoFactor(mux); err != nil {
 		return nil, err
 	}
@@ -313,6 +332,9 @@ func (a *App) security(r *http.Request, record func(context.Context, analytics.E
 		slog.WarnContext(r.Context(), "record security count", "error", err)
 	}
 }
+func contextWithState(ctx context.Context, st requestState) context.Context {
+	return context.WithValue(ctx, stateKey{}, st)
+}
 func state(r *http.Request) requestState { return r.Context().Value(stateKey{}).(requestState) }
 func (a *App) secure(r *http.Request) bool {
 	return a.config.SecureCookies || (clientip.Resolver{Trusted: a.config.TrustedProxies}).ForwardedHTTPS(r)
@@ -343,6 +365,10 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		if strings.HasPrefix(r.URL.Path, "/static/") || r.URL.Path == "/healthz" {
 			next.ServeHTTP(w, r)
+			return
+		}
+		if isAPIPath(r.URL.Path) {
+			a.serveAPI(w, r, next)
 			return
 		}
 		settings, err := a.store.Settings(r.Context(), store.DefaultSettings(a.config.BaseURL, a.config.WitmootURL))
@@ -382,7 +408,7 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		if current != st.CSRF {
 			a.cookie(w, r, "csrf", st.CSRF, 86400)
 		}
-		r = r.WithContext(context.WithValue(r.Context(), stateKey{}, st))
+		r = r.WithContext(contextWithState(r.Context(), st))
 		if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" && r.Method != "TRACE" {
 			limit := int64(16384)
 			multipart := (r.URL.Path == "/admin/settings/images" || r.URL.Path == "/account/picture") && strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data")

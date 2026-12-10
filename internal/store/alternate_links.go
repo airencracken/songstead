@@ -26,6 +26,28 @@ var alternateServiceNames = map[string]string{
 	"pandora":    "Pandora",
 }
 
+// Service names the music service of a link: a short key ("youtube",
+// "spotify", ... or "other") and a name to show ("YouTube", or the host name
+// of a service Songstead does not recognise). Invalid links give "" and "".
+func Service(raw string) (key, name string) {
+	parsed, err := media.Parse(raw)
+	if err != nil {
+		return "", ""
+	}
+	return serviceOf(parsed, raw)
+}
+
+func serviceOf(parsed media.Link, raw string) (string, string) {
+	if name, ok := alternateServiceNames[parsed.Provider]; ok {
+		return parsed.Provider, name
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "other", ""
+	}
+	return "other", strings.ToLower(u.Hostname())
+}
+
 func (s *Store) AlternateLinks(ctx context.Context, viewer, id int64) ([]AlternateLink, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT a.id,a.url FROM alternate_links a
  JOIN recommendations r ON r.id=a.recommendation_id JOIN recommendation_destinations d ON d.recommendation_id=r.id
@@ -45,11 +67,7 @@ func (s *Store) AlternateLinks(ctx context.Context, viewer, id int64) ([]Alterna
 		if err != nil {
 			continue
 		}
-		link.Service = alternateServiceNames[parsed.Provider]
-		if link.Service == "" {
-			u, _ := url.Parse(link.URL)
-			link.Service = strings.ToLower(u.Hostname())
-		}
+		_, link.Service = serviceOf(parsed, link.URL)
 		links = append(links, link)
 	}
 	return links, rows.Err()

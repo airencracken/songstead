@@ -42,6 +42,18 @@ else never changes it. Only the member's own listening state and likes shape
 Discovery preferences filter Recent before pagination. Exclusions win over
 favorites. They never change access, the shelf or history.
 
+## API keys
+
+`/api/` is served apart from the pages. The middleware never reads session or
+CSRF cookies there; it reads only `Authorization: Bearer`, finds the key by
+its prefix, compares the SHA-256 fingerprint in constant time, and refuses
+keys of suspended members. Every API route is registered on comfylib's
+`apiscope` router with the one scope it needs, so a route without a scope
+cannot exist and an unknown path reaches no handler. Scopes are stored as the
+grant's text form; a stored list naming a scope this release does not know
+makes the key invalid rather than weaker. Keys never authenticate pages, and
+the queue endpoint reads the same private queue as the Queue page.
+
 ## Comments and timestamps
 
 Recordings are tracks or named album tracks. Comment timestamps point at a

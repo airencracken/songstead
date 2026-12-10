@@ -159,6 +159,15 @@ func ValidateSnapshot(ctx context.Context, path string) error {
 			return errors.New("snapshot has invalid song likes")
 		}
 	}
+	if version >= 17 {
+		rows, err := db.QueryContext(ctx, "SELECT id,user_id,label,prefix,key_hash,scopes,created_at FROM api_keys LIMIT 0")
+		if err != nil {
+			return err
+		}
+		if err = rows.Close(); err != nil {
+			return err
+		}
+	}
 	if version >= 15 {
 		if err := validatePlaylistSnapshot(ctx, db); err != nil {
 			return err

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **API keys.** Under Your settings, create a key that can read your listening
+  queue, for an Overlook widget or similar. Keys hold only the permissions you
+  tick, starting with Read; a key with none cannot be created. The full key is
+  shown once and only a fingerprint is stored. `GET /api/v1/queue` returns
+  your queue in order with title, artist, service, link, listening status and
+  position, a page at a time. See [the API](docs/api.md).
 - **Look back** shows a month of music friends shared with you: the most
   talked about, what you kept, artists new to you, and everything else. Choose
   an earlier month or one audience (shared with everyone, sent to you, or a
@@ -20,7 +26,7 @@
   error instead of a server error.
 
 Back up your data directory before upgrading. Songstead adds database schema 16
-with indexes for these pages.
+with indexes for these pages and schema 17 for API keys.
 
 ## 0.22.1
 

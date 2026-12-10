@@ -3,6 +3,7 @@ package web
 
 import (
 	"errors"
+	"github.com/airencracken/songstead/internal/apikeys"
 	"net/http"
 	"strconv"
 	"strings"
@@ -120,6 +121,12 @@ func (a *App) showAccount(w http.ResponseWriter, r *http.Request, status int, p 
 	if p.BiographyDraft != nil {
 		p.Biography = *p.BiographyDraft
 	}
+	p.APIKeys, err = a.store.APIKeys(r.Context(), state(r).User.ID)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	p.APIScopes = apikeys.Scopes.Scopes()
 	p.View, p.Title = "account", "Your settings"
 	if status == http.StatusOK && r.Method == http.MethodGet {
 		switch r.URL.Query().Get("saved") {
@@ -127,6 +134,8 @@ func (a *App) showAccount(w http.ResponseWriter, r *http.Request, status int, p 
 			p.AnnotationNotice = "Spoiler preference saved for your account."
 		case "profile":
 			p.Notice = "Profile saved."
+		case "api-key":
+			p.Notice = "Key revoked. Anything using it can no longer read your queue."
 		case "picture":
 			p.Notice = "Profile picture saved."
 		case "animation":

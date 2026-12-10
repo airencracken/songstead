@@ -1222,5 +1222,133 @@
     "after": "return template.URL(\"/look-back?\" + url.QueryEscape(values.Encode()))",
     "package": "./internal/web",
     "run": "^TestLookBackRouteContract$"
+  },
+  {
+    "name": "API keys verify the secret, not just the prefix",
+    "file": "internal/web/api.go",
+    "before": "if !apikeys.Verify(presented, key.Hash) {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestAPIRefusesBadKeys$"
+  },
+  {
+    "name": "API keys of suspended members are not found",
+    "file": "internal/store/apikeys.go",
+    "before": "WHERE k.prefix=? AND u.suspended=0`",
+    "after": "WHERE k.prefix=?`",
+    "package": "./internal/store",
+    "run": "^TestAPIKeysFollowTheirOwner$"
+  },
+  {
+    "name": "API keys with no scopes are refused",
+    "file": "internal/store/apikeys.go",
+    "before": "if parsed, err := apikeys.Scopes.Parse(grant.String()); err != nil || !parsed.Equal(grant) {",
+    "after": "if parsed, _ := apikeys.Scopes.Parse(grant.String()); !parsed.Equal(grant) && grant.Valid() && !grant.Empty() {",
+    "package": "./internal/store",
+    "run": "^TestCreateAPIKeyRefusesBadInput$"
+  },
+  {
+    "name": "API keys from another scope set are refused",
+    "file": "internal/store/apikeys.go",
+    "before": "err != nil || !parsed.Equal(grant) {",
+    "after": "err != nil || parsed.String() != grant.String() {",
+    "package": "./internal/store",
+    "run": "^TestCreateAPIKeyRefusesBadInput$"
+  },
+  {
+    "name": "API key limit holds",
+    "file": "internal/store/apikeys.go",
+    "before": "if held >= apikeys.MaxPerMember {",
+    "after": "if held > apikeys.MaxPerMember {",
+    "package": "./internal/store",
+    "run": "^TestConcurrentKeyCreationKeepsTheLimit$"
+  },
+  {
+    "name": "API key labels stay on one line",
+    "file": "internal/store/apikeys.go",
+    "before": " || strings.ContainsAny(label, \"\\r\\n\\t\")",
+    "after": "",
+    "package": "./internal/store",
+    "run": "^TestCreateAPIKeyRefusesBadInput$"
+  },
+  {
+    "name": "API keys are revoked only by their owner",
+    "file": "internal/store/apikeys.go",
+    "before": "DELETE FROM api_keys WHERE id=? AND user_id=?",
+    "after": "DELETE FROM api_keys WHERE id=? AND (user_id=? OR 1)",
+    "package": "./internal/store",
+    "run": "^TestAPIKeysStoreOnlyWhatTheOwnerChose$"
+  },
+  {
+    "name": "the keys form asks for a permission",
+    "file": "internal/web/apikeys.go",
+    "before": "case len(names) == 0:",
+    "after": "case false:",
+    "package": "./internal/web",
+    "run": "^TestAPIKeysPage$"
+  },
+  {
+    "name": "the API is served apart from sessions",
+    "file": "internal/web/web.go",
+    "before": "if isAPIPath(r.URL.Path) {",
+    "after": "if false && isAPIPath(r.URL.Path) {",
+    "package": "./internal/web",
+    "run": "^TestQueueAPIContract$"
+  },
+  {
+    "name": "queue API refuses repeated parameters",
+    "file": "internal/web/api.go",
+    "before": "if len(list) != 1 {",
+    "after": "if len(list) > 2 {",
+    "package": "./internal/web",
+    "run": "^TestQueueAPIRefusesBadPaging$"
+  },
+  {
+    "name": "queue API wants plain whole numbers",
+    "file": "internal/web/api.go",
+    "before": "if err != nil || strconv.Itoa(n) != list[0] {",
+    "after": "if err != nil {",
+    "package": "./internal/web",
+    "run": "^TestQueueAPIRefusesBadPaging$"
+  },
+  {
+    "name": "queue API ends next on the last page",
+    "file": "internal/web/api.go",
+    "before": "if end < len(queue) {",
+    "after": "if end <= len(queue) {",
+    "package": "./internal/web",
+    "run": "^TestQueueAPIPagesAreSlicesOfTheQueue$"
+  },
+  {
+    "name": "queue API positions count from one",
+    "file": "internal/web/api.go",
+    "before": "Position: i + 1,",
+    "after": "Position: i,",
+    "package": "./internal/web",
+    "run": "^TestQueueAPIContract$"
+  },
+  {
+    "name": "queue items carry the owner's status",
+    "file": "internal/store/queue.go",
+    "before": "m.original_url),ms.listening,coalesce",
+    "after": "m.original_url),'saved',coalesce",
+    "package": "./internal/web",
+    "run": "^TestQueueAPIContract$"
+  },
+  {
+    "name": "services keep their provider key",
+    "file": "internal/store/alternate_links.go",
+    "before": "return parsed.Provider, name",
+    "after": "return \"other\", name",
+    "package": "./internal/store",
+    "run": "^TestServiceNamesTheMusicService$"
+  },
+  {
+    "name": "unreadable stored scopes make a key invalid",
+    "file": "internal/store/apikeys.go",
+    "before": "func (k APIKey) Grant() (apiscope.Grant, error) { return apikeys.Scopes.Parse(k.Scopes) }",
+    "after": "func (k APIKey) Grant() (apiscope.Grant, error) { g, _ := apikeys.Scopes.Parse(k.Scopes); return g, nil }",
+    "package": "./internal/store",
+    "run": "^TestUnreadableStoredScopesFailClosed$"
   }
 ]

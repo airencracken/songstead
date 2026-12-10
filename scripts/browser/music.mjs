@@ -624,6 +624,43 @@ with sqlite3.connect(Path(sys.argv[1])/'songstead.db') as db:
   await act(bobby.locator('.look-back-row h3 a').first(),'click');
   await bobby.waitForURL(/\/recommendations\/\d+/);
   check(await bobby.getByRole('link',{name:/your look back/}).count()>0,'A recommendation leads back to the look back');
+  // API keys: create a read key from settings, read the queue with it, check
+  // the section at phone and desktop widths in both themes, then revoke it.
+  await bobby.setViewportSize({width:1280,height:1000});
+  await bobby.goto(`${base}/account#api-keys`);
+  check(!(await bobby.getByRole('checkbox',{name:/^Read: See your listening queue/}).isChecked()),'No permission is ticked by default');
+  await act(bobby.getByLabel('Key name'),'fill','Overlook on the kitchen screen');
+  await act(bobby.getByRole('button',{name:'Create key'}),'click');
+  await bobby.getByText('Choose what the key may do').waitFor();
+  check(/Choose what the key may do/.test(await bobby.locator('main').innerText()),'A key without permissions is refused');
+  await act(bobby.getByRole('checkbox',{name:/^Read: See your listening queue/}),'check');
+  await act(bobby.getByRole('button',{name:'Create key'}),'click');
+  await bobby.locator('#new-api-key').waitFor();
+  const apiKey=await bobby.locator('#new-api-key').inputValue();
+  check(/^sgs_[a-z0-9]{12}_[a-z0-9]{32}$/.test(apiKey),'The new key is shown once');
+  const queueResponse=await bobby.request.get(`${base}/api/v1/queue?limit=5`,{headers:{Authorization:`Bearer ${apiKey}`}});
+  const queueBody=await queueResponse.json();
+  check(queueResponse.status()===200 && Array.isArray(queueBody.items) && typeof queueBody.total==='number','The key reads the queue');
+  check((await bobby.request.get(`${base}/api/v1/queue`)).status()===401,'The session alone cannot read the API');
+  for (const theme of ['light','dark']) {
+    await act(bobby.getByLabel('Color theme',{exact:true}), 'selectOption', theme);
+    for (const width of [320,390,768,1280]) {
+      await bobby.setViewportSize({width,height:1000});
+      await bobby.goto(`${base}/account#api-keys`);
+      check(await bobby.locator('.api-key-list li').count()===1,`The key is listed at ${width}`);
+      check(!(await bobby.locator('main').innerText()).includes(apiKey),'The key is not shown again');
+      check(await bobby.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`No overflow on API keys at ${width} in ${theme}`);
+      const audit=await new AxeBuilder({page:bobby}).include('#api-keys').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+      assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.length})),[],`Accessibility of API keys at ${width} in ${theme}`); checks++;
+      if (process.env.SONGSTEAD_SCREENSHOT_DIR && (width===320 || width===1280)) {
+        await mkdir(process.env.SONGSTEAD_SCREENSHOT_DIR,{recursive:true});
+        await bobby.locator('#api-keys').screenshot({path:resolve(process.env.SONGSTEAD_SCREENSHOT_DIR,`api-keys-${width}-${theme}.png`)});
+      }
+    }
+  }
+  await act(bobby.getByRole('button',{name:'Revoke Overlook on the kitchen screen'}),'click');
+  await bobby.getByText('Key revoked.').waitFor();
+  check((await bobby.request.get(`${base}/api/v1/queue`,{headers:{Authorization:`Bearer ${apiKey}`}})).status()===401,'A revoked key stops working');
   await act(bobby.getByLabel('Color theme',{exact:true}), 'selectOption', 'light');
   await bobby.setViewportSize({width:1280,height:1000});
   if (process.env.SONGSTEAD_SCREENSHOT_DIR) {
