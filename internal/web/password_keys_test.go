@@ -22,6 +22,7 @@ func loginAs(t *testing.T, b *browser, name, password string, extra url.Values) 
 // A voluntary change keeps the keys, says how many still work, and sends the
 // member to the keys after they sign in again.
 func TestPasswordChangeKeepsKeysAndSaysSo(t *testing.T) {
+	t.Parallel()
 	a, _ := queueFixture(t, 1)
 	alice := login(t, a, "alice")
 	first := createKey(t, alice, "Kitchen", "read")
@@ -62,6 +63,7 @@ func TestPasswordChangeKeepsKeysAndSaysSo(t *testing.T) {
 
 // A reset by recovery link revokes the keys and says so.
 func TestPasswordResetRevokesKeysThroughTheBrowser(t *testing.T) {
+	t.Parallel()
 	a, u, owner := ownerBrowser(t)
 	alice := login(t, a, "alice")
 	key := createKey(t, alice, "Kitchen", "read")
@@ -87,6 +89,7 @@ func TestPasswordResetRevokesKeysThroughTheBrowser(t *testing.T) {
 
 // The login address cannot print arbitrary text or send a sign-in elsewhere.
 func TestLoginNoticesRefuseForgedValues(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	guest := &browser{t: t, a: a, cookies: map[string]*http.Cookie{}}
 	for _, query := range []string{"keys=0", "keys=11", "keys=01", "keys=-1", "keys=two", "keys=%3Cscript%3E", "revoked=0", "revoked=99", "revoked=1e1", "keys="} {

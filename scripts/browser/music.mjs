@@ -630,10 +630,17 @@ with sqlite3.connect(Path(sys.argv[1])/'songstead.db') as db:
   await bobby.goto(`${base}/account#api-keys`);
   check(!(await bobby.getByRole('checkbox',{name:/^Read: See your listening queue/}).isChecked()),'No permission is ticked by default');
   await act(bobby.getByLabel('Key name'),'fill','Overlook on the kitchen screen');
+  await act(bobby.locator('#api-key-password'),'fill',password);
   await act(bobby.getByRole('button',{name:'Create key'}),'click');
   await bobby.getByText('Choose what the key may do').waitFor();
   check(/Choose what the key may do/.test(await bobby.locator('main').innerText()),'A key without permissions is refused');
   await act(bobby.getByRole('checkbox',{name:/^Read: See your listening queue/}),'check');
+  await act(bobby.locator('#api-key-password'),'fill','not-the-password');
+  await act(bobby.getByRole('button',{name:'Create key'}),'click');
+  await bobby.getByText("Your current password didn't match").waitFor();
+  check(await bobby.locator('#new-api-key').count()===0,'A key needs the current password');
+  await act(bobby.getByRole('checkbox',{name:/^Read: See your listening queue/}),'check');
+  await act(bobby.locator('#api-key-password'),'fill',password);
   await act(bobby.getByRole('button',{name:'Create key'}),'click');
   await bobby.locator('#new-api-key').waitFor();
   const apiKey=await bobby.locator('#new-api-key').inputValue();

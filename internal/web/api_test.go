@@ -31,7 +31,7 @@ var newKeyField = regexp.MustCompile(`id="new-api-key" value="(sgs_[a-z0-9]{12}_
 // createKey uses the real account form and returns the secret it shows.
 func createKey(t *testing.T, b *browser, label string, scopes ...string) string {
 	t.Helper()
-	values := url.Values{"label": {label}}
+	values := url.Values{"label": {label}, "current_password": {"a-long-test-password"}}
 	for _, scope := range scopes {
 		values.Set("scope_"+scope, "1")
 	}
@@ -132,6 +132,7 @@ func registeredPatterns(t *testing.T) []string {
 // gets through. Songstead never stores a key with no scopes, so that probe is
 // skipped.
 func TestEveryAPIRouteDeclaresAScope(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	keys := map[string]string{}
 	var mu sync.Mutex
@@ -158,6 +159,7 @@ func TestEveryAPIRouteDeclaresAScope(t *testing.T) {
 // The scope of each route is what the API documents. Changing it changes what
 // existing keys may do, so it has to be deliberate.
 func TestAPIRouteScopes(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	want := map[string]string{"GET /api/v1/queue": "read"}
 	got := map[string]string{}
@@ -192,6 +194,7 @@ func maps(a, b map[string]string) bool {
 }
 
 func TestQueueAPIContract(t *testing.T) {
+	t.Parallel()
 	a, ids := queueFixture(t, 7)
 	alice := login(t, a, "alice")
 	key := createKey(t, alice, "Overlook", "read")
@@ -313,6 +316,7 @@ func TestQueueAPIContract(t *testing.T) {
 
 // Keys authenticate only the API, and sessions never authenticate the API.
 func TestAPIKeysAndSessionsStaySeparate(t *testing.T) {
+	t.Parallel()
 	a, _ := queueFixture(t, 2)
 	alice := login(t, a, "alice")
 	key := createKey(t, alice, "Overlook", "read")
@@ -341,6 +345,7 @@ func TestAPIKeysAndSessionsStaySeparate(t *testing.T) {
 }
 
 func TestAPIRefusesBadKeys(t *testing.T) {
+	t.Parallel()
 	a, ids := queueFixture(t, 1)
 	alice := login(t, a, "alice")
 	key := createKey(t, alice, "Overlook", "read")
@@ -415,6 +420,7 @@ func TestAPIRefusesBadKeys(t *testing.T) {
 }
 
 func TestQueueAPIRefusesBadPaging(t *testing.T) {
+	t.Parallel()
 	a, _ := queueFixture(t, 1)
 	key := createKey(t, login(t, a, "alice"), "Overlook", "read")
 	for _, query := range []string{
@@ -437,6 +443,7 @@ func TestQueueAPIRefusesBadPaging(t *testing.T) {
 
 // Any page is exactly that slice of the whole queue.
 func TestQueueAPIPagesAreSlicesOfTheQueue(t *testing.T) {
+	t.Parallel()
 	a, ids := queueFixture(t, 23)
 	key := createKey(t, login(t, a, "alice"), "Overlook", "read")
 	queue, err := a.store.Queue(t.Context(), ids[0])
@@ -464,6 +471,7 @@ func TestQueueAPIPagesAreSlicesOfTheQueue(t *testing.T) {
 }
 
 func TestAPIKeysPage(t *testing.T) {
+	t.Parallel()
 	a, ids := fixture(t)
 	alice := login(t, a, "alice")
 	w := alice.request("GET", "/account", nil)
@@ -476,7 +484,8 @@ func TestAPIKeysPage(t *testing.T) {
 	if strings.Contains(section, "checked") || !strings.Contains(section, `name="scope_read" value="1"`) || !strings.Contains(body, `for="api-key-label"`) {
 		t.Fatal("scope form", body)
 	}
-	// Refusals keep the typed name and store nothing.
+	// Refusals keep the typed name and store nothing, even with the right
+	// password.
 	for name, values := range map[string]url.Values{
 		"no scopes":    {"label": {"Kitchen"}},
 		"no name":      {"label": {"  "}, "scope_read": {"1"}},
@@ -486,6 +495,7 @@ func TestAPIKeysPage(t *testing.T) {
 		"long name":    {"label": {strings.Repeat("k", 65)}, "scope_read": {"1"}},
 		"two lines":    {"label": {"Kitchen\nscreen"}, "scope_read": {"1"}},
 	} {
+		values.Set("current_password", "a-long-test-password")
 		w := alice.request("POST", "/account/api-keys", values)
 		if w.Code != 422 || newKeyField.MatchString(w.Body.String()) {
 			t.Errorf("%s: %d", name, w.Code)
@@ -498,7 +508,7 @@ func TestAPIKeysPage(t *testing.T) {
 		t.Fatal("a refused form stored a key", keys)
 	}
 	// CSRF protects the form.
-	bare := httptest.NewRequest("POST", "/account/api-keys", strings.NewReader("label=x&scope_read=1"))
+	bare := httptest.NewRequest("POST", "/account/api-keys", strings.NewReader("label=x&scope_read=1&current_password=a-long-test-password"))
 	bare.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	for _, c := range alice.cookies {
 		bare.AddCookie(c)
@@ -523,7 +533,7 @@ func TestAPIKeysPage(t *testing.T) {
 	for i := 1; i < apikeys.MaxPerMember; i++ {
 		createKey(t, alice, "Key "+strconv.Itoa(i), "read")
 	}
-	w = alice.request("POST", "/account/api-keys", url.Values{"label": {"One too many"}, "scope_read": {"1"}})
+	w = alice.request("POST", "/account/api-keys", url.Values{"label": {"One too many"}, "scope_read": {"1"}, "current_password": {"a-long-test-password"}})
 	if w.Code != 422 || !strings.Contains(w.Body.String(), "Revoke one") {
 		t.Fatal("limit", w.Code)
 	}
@@ -556,11 +566,66 @@ func TestAPIKeysPage(t *testing.T) {
 
 // Refusals use the API's JSON error shape, not the router's plain text.
 func TestAPIRefusalBodiesAreJSON(t *testing.T) {
+	t.Parallel()
 	a, _ := fixture(t)
 	w := apiRequest(a, "GET", "/api/v1/queue", nil)
 	data, _ := io.ReadAll(w.Result().Body)
 	var body apiError
 	if err := json.Unmarshal(data, &body); err != nil || !strings.Contains(body.Error, "API key") {
 		t.Fatal(w.Code, string(data))
+	}
+}
+
+// Creating a key needs the current password, as changing the password does,
+// and wrong guesses count against the same limit as signing in.
+func TestCreatingAKeyNeedsTheCurrentPassword(t *testing.T) {
+	t.Parallel()
+	a, ids := fixture(t)
+	alice := login(t, a, "alice")
+	section := alice.request("GET", "/account", nil).Body.String()
+	section = section[strings.Index(section, `id="api-keys"`):strings.Index(section, `id="your-data"`)]
+	if !strings.Contains(section, `<label for="api-key-password">Current password<input id="api-key-password" type="password" name="current_password" autocomplete="current-password" maxlength="72" required>`) {
+		t.Fatal("password field", section)
+	}
+	for name, password := range map[string][]string{
+		"missing":        nil,
+		"empty":          {""},
+		"wrong":          {"not-the-password"},
+		"case":           {"A-LONG-TEST-PASSWORD"},
+		"trailing space": {"a-long-test-password "},
+		"prefix":         {"a-long-test-passwor"},
+	} {
+		values := url.Values{"label": {"Kitchen"}, "scope_read": {"1"}}
+		if password != nil {
+			values["current_password"] = password
+		}
+		w := alice.request("POST", "/account/api-keys", values)
+		body := w.Body.String()
+		if w.Code != 422 || newKeyField.MatchString(body) || !strings.Contains(body, "current password didn&#39;t match") || !strings.Contains(body, `value="Kitchen"`) {
+			t.Errorf("%s: %d", name, w.Code)
+		}
+	}
+	// A repeated field is refused before the password is looked at.
+	if w := alice.request("POST", "/account/api-keys", url.Values{"label": {"Kitchen"}, "scope_read": {"1"}, "current_password": {"wrong-one", "a-long-test-password"}}); w.Code != 400 || newKeyField.MatchString(w.Body.String()) {
+		t.Error("repeated password", w.Code)
+	}
+	if keys, _ := a.store.APIKeys(t.Context(), ids[0]); len(keys) != 0 {
+		t.Fatal("a wrong password stored a key", keys)
+	}
+	// The right password works once the rest of the form is right.
+	if w := alice.request("POST", "/account/api-keys", url.Values{"label": {"Kitchen"}, "scope_read": {"1"}, "current_password": {"a-long-test-password"}}); w.Code != 200 || !newKeyField.MatchString(w.Body.String()) {
+		t.Fatal("right password refused", w.Code)
+	}
+	// Guessing is limited like signing in: after the limit even the right
+	// password is refused, and no key is made.
+	for range 30 {
+		alice.request("POST", "/account/api-keys", url.Values{"label": {"Guess"}, "scope_read": {"1"}, "current_password": {"guess"}})
+	}
+	w := alice.request("POST", "/account/api-keys", url.Values{"label": {"Late"}, "scope_read": {"1"}, "current_password": {"a-long-test-password"}})
+	if w.Code != 429 || newKeyField.MatchString(w.Body.String()) {
+		t.Fatal("guesses not limited", w.Code)
+	}
+	if keys, _ := a.store.APIKeys(t.Context(), ids[0]); len(keys) != 1 {
+		t.Fatal("keys after guessing", len(keys))
 	}
 }

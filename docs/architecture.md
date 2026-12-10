@@ -52,7 +52,9 @@ keys of suspended members. Every API route is registered on comfylib's
 cannot exist and an unknown path reaches no handler. Scopes are stored as the
 grant's text form; a stored list naming a scope this release does not know
 makes the key invalid rather than weaker. Keys never authenticate pages, and
-the queue endpoint reads the same private queue as the Queue page.
+the queue endpoint reads the same private queue as the Queue page. Creating
+a key needs the member's current password and counts wrong guesses against
+the sign-in limit, as a password change does.
 
 ## Comments and timestamps
 

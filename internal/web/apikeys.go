@@ -9,11 +9,14 @@ import (
 
 	"github.com/airencracken/songstead/internal/apikeys"
 	"github.com/airencracken/songstead/internal/store"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // createAPIKey mints a key holding only the scopes the member ticked. A key
-// with no scopes is refused: nothing is allowed by default. The secret is
-// shown once, on this response, and never stored.
+// with no scopes is refused: nothing is allowed by default. A key acts as its
+// owner, so like a password change it needs the current password, and wrong
+// guesses count against the sign-in limit. The secret is shown once, on this
+// response, and never stored.
 func (a *App) createAPIKey(w http.ResponseWriter, r *http.Request) {
 	label := strings.TrimSpace(r.PostForm.Get("label"))
 	var names []string
@@ -41,6 +44,18 @@ func (a *App) createAPIKey(w http.ResponseWriter, r *http.Request) {
 	}
 	if problem != "" {
 		a.showAccount(w, r, http.StatusUnprocessableEntity, page{Error: problem, APIKeyDraft: label})
+		return
+	}
+	if a.limited(w, r) {
+		return
+	}
+	u, hash, err := a.store.Credentials(r.Context(), state(r).User.Username)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	if u.ID != state(r).User.ID || bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get("current_password"))) != nil {
+		a.showAccount(w, r, http.StatusUnprocessableEntity, page{Error: "Your current password didn't match. Enter it to create a key.", APIKeyDraft: label})
 		return
 	}
 	key := apikeys.Generate()

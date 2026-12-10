@@ -19,6 +19,7 @@ func newKey(t *testing.T, s *Store, user int64, label string) (apikeys.Generated
 }
 
 func TestAPIKeysStoreOnlyWhatTheOwnerChose(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	gen, id, err := newKey(t, s, u[0], "  Kitchen screen  ")
 	if err != nil {
@@ -55,6 +56,7 @@ func TestAPIKeysStoreOnlyWhatTheOwnerChose(t *testing.T) {
 }
 
 func TestCreateAPIKeyRefusesBadInput(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	gen := apikeys.Generate()
 	read := apikeys.Scopes.MustGrant("read")
@@ -110,6 +112,7 @@ func TestCreateAPIKeyRefusesBadInput(t *testing.T) {
 // A stored list naming a scope this release does not know is unreadable, so
 // the key is treated as invalid rather than as holding fewer scopes.
 func TestUnreadableStoredScopesFailClosed(t *testing.T) {
+	t.Parallel()
 	for _, scopes := range []string{"admin", "read admin", "Read", "read  read", "read\tx"} {
 		if _, err := (APIKey{Scopes: scopes}).Grant(); err == nil {
 			t.Errorf("%q parsed", scopes)
@@ -123,6 +126,7 @@ func TestUnreadableStoredScopesFailClosed(t *testing.T) {
 // Concurrent creation cannot pass the per-member limit, and every stored key
 // keeps exactly its own hash.
 func TestConcurrentKeyCreationKeepsTheLimit(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -160,6 +164,7 @@ func TestConcurrentKeyCreationKeepsTheLimit(t *testing.T) {
 }
 
 func TestAPIKeysFollowTheirOwner(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	gen, _, err := newKey(t, s, u[0], "Kitchen")
 	if err != nil {
@@ -181,6 +186,7 @@ func TestAPIKeysFollowTheirOwner(t *testing.T) {
 }
 
 func TestServiceNamesTheMusicService(t *testing.T) {
+	t.Parallel()
 	for raw, want := range map[string][2]string{
 		"https://www.youtube.com/watch?v=dQw4w9WgXcQ":           {"youtube", "YouTube"},
 		"https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC": {"spotify", "Spotify"},

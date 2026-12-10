@@ -7,8 +7,11 @@ API key that member creates.
 ## Keys
 
 Create a key under **Your settings → API keys**. Give it a name you will
-recognise and tick what it may do. A key with nothing ticked cannot be
-created, and no permission is granted unless you tick it.
+recognise, tick what it may do, and enter your current password. A key with
+nothing ticked cannot be created, and no permission is granted unless you
+tick it. A key acts as you, so creating one asks for your password the way
+changing your password does, and wrong passwords count against the same
+limit as signing in.
 
 | Permission | Scope | Allows |
 | --- | --- | --- |

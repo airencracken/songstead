@@ -18,6 +18,7 @@ func keyCountOf(t *testing.T, s *Store, user int64) int {
 // A reset through a recovery link revokes every API key of that member, and
 // only that member, together with their sessions.
 func TestPasswordResetRevokesAPIKeys(t *testing.T) {
+	t.Parallel()
 	s, u, owner := adminFixture(t)
 	ctx := t.Context()
 	for range 3 {
@@ -55,6 +56,7 @@ func TestPasswordResetRevokesAPIKeys(t *testing.T) {
 
 // The terminal set-password command is a recovery too.
 func TestSetPasswordRevokesAPIKeys(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	if _, _, err := newKey(t, s, u[0], "alice key"); err != nil {
 		t.Fatal(err)
@@ -76,6 +78,7 @@ func TestSetPasswordRevokesAPIKeys(t *testing.T) {
 // A voluntary change by a member who proved the old password keeps their
 // keys and reports how many still work.
 func TestPasswordChangeKeepsAPIKeys(t *testing.T) {
+	t.Parallel()
 	s, u := fixture(t)
 	for range 2 {
 		if _, _, err := newKey(t, s, u[0], "alice key"); err != nil {
@@ -98,6 +101,7 @@ func TestPasswordChangeKeepsAPIKeys(t *testing.T) {
 // A failure after the keys were deleted rolls everything back: the password,
 // the keys, the sessions and the reset link are all as they were.
 func TestFailedResetKeepsKeysAndPassword(t *testing.T) {
+	t.Parallel()
 	s, u, owner := adminFixture(t)
 	ctx := t.Context()
 	if _, _, err := newKey(t, s, u[0], "alice key"); err != nil {

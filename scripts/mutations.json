@@ -1414,5 +1414,21 @@
     "after": "\tif keys < 0 {\n\t\treturn \"/login?reset=1\"",
     "package": "./internal/web",
     "run": "^TestPasswordChangeKeepsKeysAndSaysSo$"
+  },
+  {
+    "name": "creating a key needs the current password",
+    "file": "internal/web/apikeys.go",
+    "before": "[]byte(r.PostForm.Get(\"current_password\"))) != nil {",
+    "after": "[]byte(r.PostForm.Get(\"current_password\"))) != nil && false {",
+    "package": "./internal/web",
+    "run": "^TestCreatingAKeyNeedsTheCurrentPassword$"
+  },
+  {
+    "name": "password guesses on the keys form are limited",
+    "file": "internal/web/apikeys.go",
+    "before": "\tif a.limited(w, r) {\n\t\treturn\n\t}\n\tu, hash, err := a.store.Credentials(",
+    "after": "\tif false {\n\t\treturn\n\t}\n\tu, hash, err := a.store.Credentials(",
+    "package": "./internal/web",
+    "run": "^TestCreatingAKeyNeedsTheCurrentPassword$"
   }
 ]
