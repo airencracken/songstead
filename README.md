@@ -95,7 +95,7 @@ switching it to the restored directory.
 
 ## Build from source
 
-Songstead needs Go 1.26.11 or later on 1.26, or Go 1.27.4 or later on 1.27.
+Songstead needs Go 1.26.12 or later on 1.26, or Go 1.27.5 or later on 1.27.
 
 ```sh
 GOWORK=off make check build
