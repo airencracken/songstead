@@ -73,7 +73,8 @@ least one active owner must remain.
 
 **Create password recovery link** makes a one-hour, single-use link. Send it
 privately. A new link replaces the old one. Using it changes the password and
-signs out every session. Members can change their own password in Your settings.
+signs out every session, and revokes the member's API keys. Members can change
+their own password in Your settings; that keeps their API keys.
 
 ## Instance metrics
 

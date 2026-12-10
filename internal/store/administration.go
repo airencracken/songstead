@@ -301,63 +301,86 @@ func (s *Store) CheckPasswordReset(ctx context.Context, raw string) error {
 	_, err := checkReset(ctx, s.db, raw)
 	return err
 }
-func (s *Store) ResetPassword(ctx context.Context, raw, password string) error {
+
+// ResetPassword sets a new password through a recovery link. A reset usually
+// means the account may have been compromised, so it also ends every session
+// and revokes every API key, in the same transaction. It returns how many
+// keys were revoked.
+func (s *Store) ResetPassword(ctx context.Context, raw, password string) (int, error) {
 	if ValidatePassword(password) != nil {
-		return ErrInvalid
+		return 0, ErrInvalid
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer tx.Rollback()
 	id, err := checkReset(ctx, tx, raw)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if err := replacePassword(ctx, tx, id, string(hash)); err != nil {
-		return err
+	revoked, err := replacePassword(ctx, tx, id, string(hash), true)
+	if err != nil {
+		return 0, err
 	}
-	return tx.Commit()
-}
-func replacePassword(ctx context.Context, tx *sql.Tx, id int64, hash string) error {
-	if _, err := tx.ExecContext(ctx, "UPDATE users SET password_hash=? WHERE id=?", hash, id); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id=?", id); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM password_resets WHERE user_id=?", id); err != nil {
-		return err
-	}
-	return nil
+	return revoked, tx.Commit()
 }
 
-func (s *Store) ChangePassword(ctx context.Context, id int64, verifiedHash, password string) error {
+// replacePassword stores a new password hash and ends the member's sessions
+// and pending resets. With revokeKeys it also deletes every API key and
+// reports how many there were; otherwise it reports how many still work.
+func replacePassword(ctx context.Context, tx *sql.Tx, id int64, hash string, revokeKeys bool) (int, error) {
+	if _, err := tx.ExecContext(ctx, "UPDATE users SET password_hash=? WHERE id=?", hash, id); err != nil {
+		return 0, err
+	}
+	var keys int
+	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM api_keys WHERE user_id=?", id).Scan(&keys); err != nil {
+		return 0, err
+	}
+	if revokeKeys {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM api_keys WHERE user_id=?", id); err != nil {
+			return 0, err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id=?", id); err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM password_resets WHERE user_id=?", id); err != nil {
+		return 0, err
+	}
+	return keys, nil
+}
+
+// ChangePassword is a voluntary change by a signed-in member who proved the
+// current password. Sessions end but API keys keep working; it returns how
+// many keys still work so the member can be told.
+func (s *Store) ChangePassword(ctx context.Context, id int64, verifiedHash, password string) (int, error) {
 	if ValidatePassword(password) != nil {
-		return ErrInvalid
+		return 0, ErrInvalid
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer tx.Rollback()
 	var ok bool
 	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND password_hash=? AND suspended=0)", id, verifiedHash).Scan(&ok); err != nil {
-		return err
+		return 0, err
 	}
 	if !ok {
-		return ErrInvalid
+		return 0, ErrInvalid
 	}
-	if err := replacePassword(ctx, tx, id, string(hash)); err != nil {
-		return err
+	kept, err := replacePassword(ctx, tx, id, string(hash), false)
+	if err != nil {
+		return 0, err
 	}
-	return tx.Commit()
+	return kept, tx.Commit()
 }

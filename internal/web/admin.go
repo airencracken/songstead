@@ -303,13 +303,14 @@ func (a *App) resetPassword(w http.ResponseWriter, r *http.Request) {
 		a.render(w, r, 422, page{View: "reset", Title: "Reset password", Secret: raw, Status: "available", Error: problem})
 		return
 	}
-	if err := a.store.ResetPassword(r.Context(), raw, password); err != nil {
+	revoked, err := a.store.ResetPassword(r.Context(), raw, password)
+	if err != nil {
 		a.fail(w, r, err)
 		return
 	}
 	a.cookie(w, r, "session", "", -1)
 	a.cookie(w, r, "csrf", "", -1)
-	http.Redirect(w, r, "/login?reset=1", 303)
+	http.Redirect(w, r, passwordChangedURL("revoked", revoked), 303)
 }
 func (a *App) account(w http.ResponseWriter, r *http.Request) {
 	a.showAccount(w, r, 200, page{})
@@ -332,13 +333,14 @@ func (a *App) changePassword(w http.ResponseWriter, r *http.Request) {
 		a.showAccount(w, r, 422, page{Error: problem})
 		return
 	}
-	if err := a.store.ChangePassword(r.Context(), u.ID, hash, password); err != nil {
+	kept, err := a.store.ChangePassword(r.Context(), u.ID, hash, password)
+	if err != nil {
 		a.fail(w, r, err)
 		return
 	}
 	a.cookie(w, r, "session", "", -1)
 	a.cookie(w, r, "csrf", "", -1)
-	http.Redirect(w, r, "/login?reset=1", 303)
+	http.Redirect(w, r, passwordChangedURL("keys", kept), 303)
 }
 func (a *App) about(w http.ResponseWriter, r *http.Request) {
 	a.render(w, r, 200, page{View: "about", Title: "About this gathering"})

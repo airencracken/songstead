@@ -59,6 +59,11 @@ func (a *App) finishFirstFactor(w http.ResponseWriter, r *http.Request, id int64
 	if err != nil {
 		a.fail(w, r, err)
 	} else if handled {
+		// A finished sign-in may continue to the API keys after a password
+		// change; a second-factor prompt keeps its own path.
+		if target == "/shelf" && loginNext(r) == "api-keys" {
+			target = "/account#api-keys"
+		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
 	}
 	return handled

@@ -92,6 +92,9 @@ type page struct {
 	APIScopes    []apiscope.Scope
 	APIKeySecret string
 	APIKeyDraft  string
+	KeysKept     int
+	KeysRevoked  int
+	LoginNext    string
 
 	LookBack       store.LookBack
 	Month          lookBackMonth
@@ -535,7 +538,35 @@ func (a *App) fail(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 func (a *App) loginForm(w http.ResponseWriter, r *http.Request) {
-	a.render(w, r, 200, page{View: "login", Title: "Welcome back"})
+	p := page{View: "login", Title: "Welcome back"}
+	query := r.URL.Query()
+	if n, ok := keyCount(query.Get("keys")); ok {
+		p.KeysKept, p.LoginNext = n, "api-keys"
+	}
+	if n, ok := keyCount(query.Get("revoked")); ok {
+		p.KeysRevoked = n
+	}
+	a.render(w, r, 200, p)
+}
+
+// passwordChangedURL is where a member signs in again after a password change
+// or reset. kind is "keys" for keys that still work or "revoked" for keys a
+// reset removed; the login page explains either.
+func passwordChangedURL(kind string, keys int) string {
+	if keys < 1 {
+		return "/login?reset=1"
+	}
+	return "/login?reset=1&" + kind + "=" + strconv.Itoa(keys)
+}
+
+// keyCount reads a key count from the login address. Only counts a member
+// could hold are shown, so the address cannot be used to print other text.
+func keyCount(raw string) (int, bool) {
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > apikeys.MaxPerMember || strconv.Itoa(n) != raw {
+		return 0, false
+	}
+	return n, true
 }
 func (a *App) allowLogin(r *http.Request) bool {
 	key := clientip.NetworkKey((clientip.Resolver{Trusted: a.config.TrustedProxies}).Client(r))
@@ -561,7 +592,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	check := bcrypt.CompareHashAndPassword([]byte(hash), []byte(secret))
 	if err != nil || check != nil || u.Suspended || !password.Fits(secret) {
 		a.security(r, analytics.RecordFailedSignIn)
-		a.render(w, r, 422, page{View: "login", Title: "Welcome back", Username: name, Error: "That username and password did not match."})
+		a.render(w, r, 422, page{View: "login", Title: "Welcome back", Username: name, LoginNext: loginNext(r), Error: "That username and password did not match."})
 		return
 	}
 	if a.finishFirstFactor(w, r, u.ID, hash) {
@@ -578,7 +609,20 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	}
 	a.cookie(w, r, "session", session, 7*86400)
 	a.cookie(w, r, "csrf", token.SessionCSRF(session, "songstead-csrf-v1"), 86400)
+	if loginNext(r) == "api-keys" {
+		http.Redirect(w, r, "/account#api-keys", 303)
+		return
+	}
 	http.Redirect(w, r, "/shelf", 303)
+}
+
+// loginNext is the one place a sign-in may continue to other than the shelf:
+// the API keys section, after a password change left keys working.
+func loginNext(r *http.Request) string {
+	if r.PostForm.Get("next") == "api-keys" {
+		return "api-keys"
+	}
+	return ""
 }
 func (a *App) logout(w http.ResponseWriter, r *http.Request) {
 	if err := a.store.Logout(r.Context(), state(r).Session); err != nil {

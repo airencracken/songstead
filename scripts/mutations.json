@@ -1350,5 +1350,69 @@
     "after": "func (k APIKey) Grant() (apiscope.Grant, error) { g, _ := apikeys.Scopes.Parse(k.Scopes); return g, nil }",
     "package": "./internal/store",
     "run": "^TestUnreadableStoredScopesFailClosed$"
+  },
+  {
+    "name": "a recovery-link reset revokes API keys",
+    "file": "internal/store/administration.go",
+    "before": "revoked, err := replacePassword(ctx, tx, id, string(hash), true)",
+    "after": "revoked, err := replacePassword(ctx, tx, id, string(hash), false)",
+    "package": "./internal/store",
+    "run": "^TestPasswordResetRevokesAPIKeys$"
+  },
+  {
+    "name": "set-password revokes API keys",
+    "file": "internal/store/store.go",
+    "before": "if _, err := replacePassword(ctx, tx, id, string(hash), true); err != nil {",
+    "after": "if _, err := replacePassword(ctx, tx, id, string(hash), false); err != nil {",
+    "package": "./internal/store",
+    "run": "^TestSetPasswordRevokesAPIKeys$"
+  },
+  {
+    "name": "a voluntary password change keeps API keys",
+    "file": "internal/store/administration.go",
+    "before": "kept, err := replacePassword(ctx, tx, id, string(hash), false)",
+    "after": "kept, err := replacePassword(ctx, tx, id, string(hash), true)",
+    "package": "./internal/store",
+    "run": "^TestPasswordChangeKeepsAPIKeys$"
+  },
+  {
+    "name": "a reset revokes only that member's keys",
+    "file": "internal/store/administration.go",
+    "before": "\"DELETE FROM api_keys WHERE user_id=?\", id)",
+    "after": "\"DELETE FROM api_keys WHERE user_id=? OR 1\", id)",
+    "package": "./internal/store",
+    "run": "^TestPasswordResetRevokesAPIKeys$"
+  },
+  {
+    "name": "login key counts stay within what a member can hold",
+    "file": "internal/web/web.go",
+    "before": " || n > apikeys.MaxPerMember || strconv.Itoa(n) != raw",
+    "after": " || strconv.Itoa(n) != raw",
+    "package": "./internal/web",
+    "run": "^TestLoginNoticesRefuseForgedValues$"
+  },
+  {
+    "name": "login key counts are plain numbers",
+    "file": "internal/web/web.go",
+    "before": "n > apikeys.MaxPerMember || strconv.Itoa(n) != raw {",
+    "after": "n > apikeys.MaxPerMember {",
+    "package": "./internal/web",
+    "run": "^TestLoginNoticesRefuseForgedValues$"
+  },
+  {
+    "name": "signing in after a change goes to the keys",
+    "file": "internal/web/two_factor.go",
+    "before": "if target == \"/shelf\" && loginNext(r) == \"api-keys\" {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestPasswordChangeKeepsKeysAndSaysSo$"
+  },
+  {
+    "name": "no key notice without keys",
+    "file": "internal/web/web.go",
+    "before": "\tif keys < 1 {\n\t\treturn \"/login?reset=1\"",
+    "after": "\tif keys < 0 {\n\t\treturn \"/login?reset=1\"",
+    "package": "./internal/web",
+    "run": "^TestPasswordChangeKeepsKeysAndSaysSo$"
   }
 ]

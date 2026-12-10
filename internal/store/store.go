@@ -291,21 +291,13 @@ func (s *Store) SetPassword(ctx context.Context, name, password string) error {
 		return err
 	}
 	defer tx.Rollback()
-	result, err := tx.ExecContext(ctx, "UPDATE users SET password_hash=? WHERE username=?", string(hash), name)
-	if err != nil {
+	var id int64
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE username=?", name).Scan(&id); err != nil {
 		return err
 	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n != 1 {
-		return sql.ErrNoRows
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id=(SELECT id FROM users WHERE username=?)", name); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM password_resets WHERE user_id=(SELECT id FROM users WHERE username=?)", name); err != nil {
+	// An operator resetting a password from the terminal is recovering the
+	// account, so its API keys are revoked along with its sessions.
+	if _, err := replacePassword(ctx, tx, id, string(hash), true); err != nil {
 		return err
 	}
 	return tx.Commit()

@@ -1,7 +1,7 @@
 {{define "login"}}{{if sharedSignIn}}<p class="community-signin"><a class="button" href="/auth/shared/start" hx-boost="false">Sign in with your community account</a></p>{{end}}<section class="welcome">
   <div><h1>{{.Settings.WelcomeTitle}}</h1><p class="intro">{{.Settings.WelcomeText}}</p><img class="mascot" src="{{if .Settings.Mascot}}/branding/mascot{{else}}/static/jukebox.png{{end}}" width="240" height="240" alt="Songstead's smiling little blue jukebox"></div>
-  <div class="panel account-page"><h2>Sign in</h2><form action="/login" method="post" class="stack">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="panel account-page"><h2>Sign in</h2>{{if .KeysKept}}<p class="notice" role="status">Your password changed. {{.KeysKept}} API {{if eq .KeysKept 1}}key still works{{else}}keys still work{{end}}. If someone else may have known your old password, <a href="/account#api-keys">revoke {{if eq .KeysKept 1}}it{{else}}them{{end}} in Your settings</a>; signing in takes you there.</p>{{end}}{{if .KeysRevoked}}<p class="notice" role="status">Your password was reset. {{.KeysRevoked}} API {{if eq .KeysRevoked 1}}key was{{else}}keys were{{end}} revoked, because a reset can mean someone else had your password. Create new keys in Your settings if you still need them.</p>{{end}}<form action="/login" method="post" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">{{if .LoginNext}}<input type="hidden" name="next" value="{{.LoginNext}}">{{end}}
     <label>Username<input name="username" value="{{.Username}}" autocomplete="username" required maxlength="24"></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label>
     <button class="button primary" type="submit">Sign in</button>

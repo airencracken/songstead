@@ -20,6 +20,13 @@ working at once. Each member can hold up to 10 keys. Suspending a member stops
 their keys until the account is restored, and deleting the account deletes
 them.
 
+A password reset, through an owner's recovery link or `songstead
+set-password`, revokes all of that member's keys in the same step that signs
+them out everywhere, because a reset often means someone else had the
+password. Changing your own password from Your settings keeps your keys; the
+sign-in page then says how many still work and signing in takes you to them,
+so you can revoke any you no longer trust.
+
 Send the key in the `Authorization` header:
 
 ```sh

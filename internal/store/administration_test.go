@@ -326,7 +326,7 @@ func TestRecoverySingleUseExpiryAndAtomicity(t *testing.T) {
 	if _, err := s.db.Exec("CREATE TRIGGER fail_reset BEFORE DELETE ON password_resets BEGIN SELECT RAISE(ABORT,'cannot consume reset'); END"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.ResetPassword(ctx, raw, "a-new-test-password"); err == nil {
+	if _, err := s.ResetPassword(ctx, raw, "a-new-test-password"); err == nil {
 		t.Fatal("failed reset accepted")
 	}
 	if _, hash, err := s.Credentials(ctx, "alice"); err != nil || hash != oldHash {
@@ -338,10 +338,10 @@ func TestRecoverySingleUseExpiryAndAtomicity(t *testing.T) {
 	if _, err := s.db.Exec("DROP TRIGGER fail_reset"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.ResetPassword(ctx, raw, "a-new-test-password"); err != nil {
+	if _, err := s.ResetPassword(ctx, raw, "a-new-test-password"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.ResetPassword(ctx, raw, "another-new-password"); !errors.Is(err, ErrInvalid) {
+	if _, err := s.ResetPassword(ctx, raw, "another-new-password"); !errors.Is(err, ErrInvalid) {
 		t.Fatal("reset replay accepted", err)
 	}
 	if _, err := s.Session(ctx, session); !errors.Is(err, sql.ErrNoRows) {
@@ -370,7 +370,7 @@ func TestRecoverySingleUseExpiryAndAtomicity(t *testing.T) {
 	if s.CheckPasswordReset(ctx, raw) == nil {
 		t.Fatal("local password change kept old reset")
 	}
-	if err := s.ChangePassword(ctx, u[0], oldHash, "an-old-race-password"); !errors.Is(err, ErrInvalid) {
+	if _, err := s.ChangePassword(ctx, u[0], oldHash, "an-old-race-password"); !errors.Is(err, ErrInvalid) {
 		t.Fatal("stale credential changed password", err)
 	}
 	invite, err := s.CreateInvitation(ctx, owner, "", 1, 7)
