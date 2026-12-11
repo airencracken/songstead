@@ -37,6 +37,7 @@
       <a href="/history" {{if .History}}aria-current="page"{{end}}>History</a>
       <a href="/search" {{if eq .View "search"}}aria-current="page"{{end}}>Search</a>
       <a class="button" href="/recommendations/new">Share music</a>
+      <button type="button" hidden data-comfy-jump="/search" data-jump-search="Search music" data-jump-limit="200">Jump to</button>
       <details class="comfy-menu comfy-account"><summary>Account{{.JoinBadge}}</summary><div class="comfy-menu-panel">
         <a href="/account" {{if eq .View "account"}}aria-current="page"{{end}}>Your settings</a>
         <a href="/groups" {{if eq .View "groups"}}aria-current="page"{{end}}>Groups</a>
