@@ -725,7 +725,7 @@ func TestJoinConcurrency(t *testing.T) {
 			})
 		}
 		wg.Wait()
-		if !(codes[0] == 200 && codes[1] == 422) && !(codes[0] == 422 && codes[1] == 200) {
+		if (codes[0] != 200 || codes[1] != 422) && (codes[0] != 422 || codes[1] != 200) {
 			t.Fatal("approve against decline", codes)
 		}
 		got, err := a.joinRequests.Lookup(t.Context(), r.ID)

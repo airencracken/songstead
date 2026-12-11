@@ -27,7 +27,7 @@ func openJoinStore(t *testing.T) *Store {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { s.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	return s
 }
 
@@ -99,7 +99,9 @@ func TestJoinMigrationFreshAndUpgrade(t *testing.T) {
 	}
 	// Back to schema 17, as a 0.23 database is, then upgrade.
 	undoJoinRequests(t, s.db)
-	s.Close()
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if err := ValidateSnapshot(ctx, path); err != nil {
 		t.Fatal("a schema 17 backup is refused", err)
 	}
@@ -110,7 +112,7 @@ func TestJoinMigrationFreshAndUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 	var version int
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 18 {
 		t.Fatal("schema", version, err)
@@ -167,7 +169,9 @@ func TestJoinMigrationFailureIsAtomic(t *testing.T) {
 	if _, err := s.db.Exec("CREATE TABLE join_ticket_key(x)"); err != nil {
 		t.Fatal(err)
 	}
-	s.Close()
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Open(path); err == nil {
 		t.Fatal("a conflicting migration was accepted")
 	}
@@ -175,7 +179,7 @@ func TestJoinMigrationFailureIsAtomic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	var version, columns int
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 17 {
 		t.Fatal("a failed migration changed the schema version", version, err)
@@ -208,7 +212,9 @@ func TestJoinSnapshotValidation(t *testing.T) {
 			if _, err := s.db.Exec(forge); err != nil {
 				t.Fatal(err)
 			}
-			s.Close()
+			if err := s.Close(); err != nil {
+				t.Fatal(err)
+			}
 			if err := ValidateSnapshot(ctx, path); err == nil {
 				t.Fatal("a forged snapshot was accepted")
 			}

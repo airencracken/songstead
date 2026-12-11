@@ -214,7 +214,7 @@ printf 'command <%s> args <%s> user <%s> umask <%s>\\n' "$command" "$command_arg
         pin = re.search(r"(?m)^\s*" + re.escape(library) + r" (v[0-9]+\.[0-9]+\.[0-9]+)$", module)
         self.assertIsNotNone(pin)
         self.assertIn(f"published Comfylib {pin[1]}", guide)
-        self.assertIn("github.com/airencracken/comfylib/oidc v0.1.0", module)
+        self.assertIn("github.com/airencracken/comfylib/oidc v0.1.1", module)
         self.assertNotIn("replace ", module)
         sums = (ROOT / "go.sum").read_text()
         for accession in (pin[1], pin[1] + "/go.mod"):

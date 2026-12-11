@@ -31,6 +31,14 @@ const (
 	joinGone         = "That request is no longer waiting."
 )
 
+// sentence is an error whose text the request form shows as it is.
+type sentence string
+
+func (s sentence) Error() string { return string(s) }
+
+// errUsernameRule is Songstead's username rule, worded as on /join.
+const errUsernameRule = sentence("Choose a username of 3 to 24 letters, numbers, underscores or dashes.")
+
 // joinViaLabels names how a request came in on the owners' queue.
 var joinViaLabels = map[string]string{"form": "Request form"}
 
@@ -51,7 +59,7 @@ func (a *App) setupJoin(ctx context.Context) error {
 		},
 		Username: func(name string) error {
 			if store.ValidateUsername(name) != nil {
-				return errors.New("Choose a username of 3 to 24 letters, numbers, underscores or dashes.")
+				return errUsernameRule
 			}
 			return nil
 		},

@@ -71,7 +71,7 @@ func (s *Store) SaveJoinLimits(ctx context.Context, actor int64, limits join.Lim
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := requireOwner(ctx, tx, actor); err != nil {
 		return err
 	}
@@ -173,7 +173,7 @@ func (j joins) Create(ctx context.Context, a join.NewAccount, limit int) (join.R
 	if err != nil {
 		return join.Request{}, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	var waiting int
 	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE join_nonce IS NOT NULL AND join_requested_at>?", unix(a.Requested.Add(-join.Lifetime))).Scan(&waiting); err != nil {
 		return join.Request{}, err
@@ -241,7 +241,7 @@ func (j joins) List(ctx context.Context, since time.Time) ([]join.Request, error
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := []join.Request{}
 	for rows.Next() {
 		r, err := scanJoin(rows)
