@@ -74,19 +74,39 @@ func (a *App) setupJoin(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	pages, err := requests.Pages(join.PagesConfig{
-		Prefix: joinPrefix, SignIn: "/login", Cookie: "songstead", Secure: a.config.SecureCookies,
-		RateKey: func(r *http.Request) string {
-			return clientip.NetworkKey((clientip.Resolver{Trusted: a.config.TrustedProxies}).Client(r))
-		},
-		UsernameHint: joinUsernameHint,
-		Layout:       a.joinLayout,
-	})
+	// The waiting ticket follows Songstead's own cookie rule, decided per
+	// request (SONGSTEAD_SECURE_COOKIES, or HTTPS forwarded by a trusted
+	// proxy): one set of pages sets Secure __Host- cookies, the other plain
+	// ones, and joinPagesFor picks between them.
+	pages := func(secure bool) (*join.Pages, error) {
+		return requests.Pages(join.PagesConfig{
+			Prefix: joinPrefix, SignIn: "/login", Cookie: "songstead", Secure: secure,
+			RateKey: func(r *http.Request) string {
+				return clientip.NetworkKey((clientip.Resolver{Trusted: a.config.TrustedProxies}).Client(r))
+			},
+			UsernameHint: joinUsernameHint,
+			Layout:       a.joinLayout,
+		})
+	}
+	secure, err := pages(true)
 	if err != nil {
 		return err
 	}
-	a.joinRequests, a.joinPages = requests, pages
+	plain, err := pages(false)
+	if err != nil {
+		return err
+	}
+	a.joinRequests, a.joinSecure, a.joinPlain = requests, secure, plain
 	return nil
+}
+
+// joinPagesFor returns the request pages whose cookies match how this
+// request reached Songstead, by the same rule as Songstead's own cookies.
+func (a *App) joinPagesFor(r *http.Request) *join.Pages {
+	if a.secure(r) {
+		return a.joinSecure
+	}
+	return a.joinPlain
 }
 
 // joinLayout shows comfylib's request form and waiting page inside
@@ -119,7 +139,7 @@ func isJoinPages(r *http.Request, mode join.Mode) bool {
 // redirectSignedOut sends somebody without a member session to the waiting
 // page when they carry a live waiting ticket, and to sign-in otherwise.
 func (a *App) redirectSignedOut(w http.ResponseWriter, r *http.Request) {
-	if a.joinPages.RedirectPending(w, r) {
+	if a.joinPagesFor(r).RedirectPending(w, r) {
 		return
 	}
 	http.Redirect(w, r, "/login", http.StatusSeeOther)

@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/airencracken/comfylib/clientip"
 	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/join/jointest"
 	"github.com/airencracken/songstead/internal/apikeys"
@@ -192,7 +193,7 @@ func TestJoinRoutesContract(t *testing.T) {
 		api = append(api, jointest.Route{Method: method, Path: path})
 	}
 	jointest.CheckRoutes(t, jointest.RoutesSetup{
-		Handler: a, Requests: a.joinRequests, Pages: a.joinPages,
+		Handler: a, Requests: a.joinRequests, Pages: a.joinPlain,
 		Open: func(t *testing.T) { setJoinMode(t, a, ownerID, "requests") },
 		SignIn: func(t *testing.T, username, password string) []*http.Cookie {
 			b := guest(t, a)
@@ -765,5 +766,100 @@ func TestJoinRequestsExpire(t *testing.T) {
 	}
 	if n, err := a.ExpireJoinRequests(context.Background()); err != nil || n != 0 {
 		t.Fatal("expiry twice", n, err)
+	}
+}
+
+// The request form's and waiting page's cookies follow Songstead's own rule:
+// Secure with the __Host- prefix behind a trusted proxy that forwards HTTPS
+// or with SONGSTEAD_SECURE_COOKIES, plain on loopback HTTP, and a forwarded
+// header from an untrusted peer changes nothing.
+func TestJoinCookiesFollowTheSecureRule(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, peer string
+		forwarded  bool
+		config     bool
+		secure     bool
+	}{
+		{"forwarded HTTPS from a trusted proxy", "127.0.0.1:1234", true, false, true},
+		{"plain HTTP on loopback", "127.0.0.1:1234", false, false, false},
+		{"spoofed forwarded header", "192.0.2.1:1234", true, false, false},
+		{"secure cookies setting", "192.0.2.1:1234", false, true, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			a, _, _, _ := requestsFixture(t)
+			trusted, err := clientip.ParseTrusted("127.0.0.1", "test")
+			if err != nil {
+				t.Fatal(err)
+			}
+			a.config.TrustedProxies, a.config.SecureCookies = trusted, c.config
+			jar := map[string]*http.Cookie{}
+			do := func(method, path string, values url.Values) *httptest.ResponseRecorder {
+				var body *strings.Reader
+				if values != nil {
+					body = strings.NewReader(values.Encode())
+				} else {
+					body = strings.NewReader("")
+				}
+				r := httptest.NewRequest(method, path, body)
+				r.RemoteAddr = c.peer
+				if values != nil {
+					r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				}
+				if c.forwarded {
+					r.Header.Set("X-Forwarded-Proto", "https")
+				}
+				for _, k := range jar {
+					r.AddCookie(k)
+				}
+				w := httptest.NewRecorder()
+				a.ServeHTTP(w, r)
+				for _, k := range w.Result().Cookies() {
+					if strings.Contains(k.Name, "_join_") {
+						if k.Secure != c.secure || strings.HasPrefix(k.Name, "__Host-") != c.secure || !k.HttpOnly || k.SameSite != http.SameSiteStrictMode || k.Path != "/" {
+							t.Fatalf("join cookie %s: Secure %v, want %v", k.Name, k.Secure, c.secure)
+						}
+					}
+					if k.MaxAge < 0 {
+						delete(jar, k.Name)
+					} else {
+						jar[k.Name] = k
+					}
+				}
+				return w
+			}
+			prefix := ""
+			if c.secure {
+				prefix = "__Host-"
+			}
+			form := do("GET", "/join", nil)
+			if form.Code != 200 || jar[prefix+"songstead_join_form"] == nil {
+				t.Fatal("request form", form.Code, jar)
+			}
+			w := do("POST", "/join", url.Values{join.CSRFField: {joinToken(t, form.Body.String())}, "username": {"petra"}, "password": {joinPassword}, "confirm": {joinPassword}})
+			if w.Code != 303 || jar[prefix+"songstead_join_wait"] == nil {
+				t.Fatal("asking", w.Code, w.Body.String())
+			}
+			if w := do("GET", "/shelf", nil); w.Code != 303 || w.Header().Get("Location") != "/join/waiting" {
+				t.Fatal("member page", w.Code, w.Header().Get("Location"))
+			}
+			if w := do("GET", "/join/waiting", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "waiting for an owner") {
+				t.Fatal("waiting page", w.Code)
+			}
+			// Signing in again sets the same kind of ticket.
+			delete(jar, prefix+"songstead_join_wait")
+			do("GET", "/login", nil)
+			csrf := jar[a.cookieName(httptest.NewRequest("GET", "/", nil), "csrf")]
+			if c.secure {
+				csrf = jar["__Host-songstead_csrf"]
+			}
+			if csrf == nil {
+				t.Fatal("no CSRF cookie", jar)
+			}
+			if w := do("POST", "/login", url.Values{"csrf": {csrf.Value}, "username": {"petra"}, "password": {joinPassword}}); w.Code != 303 || w.Header().Get("Location") != "/join/waiting" || jar[prefix+"songstead_join_wait"] == nil {
+				t.Fatal("signing in", w.Code, w.Header().Get("Location"))
+			}
+		})
 	}
 }

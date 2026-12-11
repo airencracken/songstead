@@ -72,7 +72,8 @@ type App struct {
 	monitor      *analytics.Monitor
 	problems     problem.Writer
 	joinRequests *join.Requests
-	joinPages    *join.Pages
+	joinSecure   *join.Pages
+	joinPlain    *join.Pages
 }
 type requestState struct {
 	User          *store.User
@@ -421,7 +422,7 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		r = r.WithContext(contextWithState(r.Context(), st))
 		mode := settings.SignupMode()
 		if (r.Method == http.MethodGet || r.Method == http.MethodHead) && isJoinPages(r, mode) {
-			a.joinPages.ServeHTTP(w, r)
+			a.joinPagesFor(r).ServeHTTP(w, r)
 			return
 		}
 		if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" && r.Method != "TRACE" {
@@ -465,7 +466,7 @@ func (a *App) middleware(next http.Handler) http.Handler {
 			if isJoinPages(r, mode) {
 				// comfylib's request form and waiting page check their own
 				// CSRF token: they have no member session to derive one from.
-				a.joinPages.ServeHTTP(w, r)
+				a.joinPagesFor(r).ServeHTTP(w, r)
 				return
 			}
 			provided := r.PostForm.Get("csrf")
@@ -606,7 +607,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	u, hash, err := a.store.Authenticate(r.Context(), name, secret)
 	// A pending account proved its password: it sees the waiting page on a
 	// ticket and never gets a member session.
-	if errors.Is(err, join.ErrPending) && a.joinPages.SignedIn(w, r, u.ID) == nil {
+	if errors.Is(err, join.ErrPending) && a.joinPagesFor(r).SignedIn(w, r, u.ID) == nil {
 		return
 	}
 	if err != nil && !errors.Is(err, store.ErrCredentials) && !errors.Is(err, join.ErrPending) {
