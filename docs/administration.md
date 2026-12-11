@@ -88,6 +88,10 @@ the username. A request nobody answers is deleted after 30 days. Owners see the
 number of waiting requests beside **Admin** in the Account menu and beside the
 **Accounts** tab on every page. Songstead sends no email, so check the badge.
 
+`songstead list-users` prints waiting requests in their own section after the
+accounts, with when each was sent, when it expires and its message, quoted.
+Approve or decline them in the web interface.
+
 After approval the member's entry under **Accounts** says they joined by
 request, which owner approved them and when, with their original message.
 

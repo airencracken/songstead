@@ -11,7 +11,9 @@ import (
 	"os"
 	"path/filepath"
 	"text/tabwriter"
+	"time"
 
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/privdrop"
 	"github.com/airencracken/comfylib/svcconfig"
 	"github.com/airencracken/songstead/internal/store"
@@ -25,7 +27,7 @@ var commandDescriptions = map[string]string{
 	"create-user":  "Create a new member. Existing accounts are never changed.",
 	"set-password": "Set a new password and sign the account out everywhere.",
 	"set-role":     "Change an account's role. At least one active owner must remain.",
-	"list-users":   "List account IDs, usernames and roles.",
+	"list-users":   "List account IDs, usernames and roles, then any requests to join that wait for an owner.",
 	"backup":       "Save a snapshot of the database to a new file.",
 	"restore":      "Restore a snapshot into a new, empty data directory.",
 }
@@ -89,6 +91,32 @@ func printUsers(ctx context.Context, s *store.Store, out io.Writer) error {
 	}
 	for _, user := range users {
 		if _, err := fmt.Fprintf(w, "%d\t%s\t%s\t%t\n", user.ID, user.Username, user.Role, user.Suspended); err != nil {
+			return err
+		}
+	}
+	if err := w.Flush(); err != nil {
+		return err
+	}
+	return printRequests(ctx, s, out)
+}
+
+// printRequests lists requests to join that wait for an owner, apart from
+// the accounts: they are not members and can do nothing until approved.
+// Messages come from strangers, so they are printed quoted, escapes and all.
+func printRequests(ctx context.Context, s *store.Store, out io.Writer) error {
+	requests, err := s.Joins().List(ctx, time.Now().Add(-join.Lifetime))
+	if err != nil || len(requests) == 0 {
+		return err
+	}
+	if _, err := fmt.Fprintf(out, "\nRequests to join, waiting for an owner (not accounts yet; approve or decline them under Accounts in the web interface): %d\n", len(requests)); err != nil {
+		return err
+	}
+	w := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+	if _, err := fmt.Fprintln(w, "ID\tUSERNAME\tREQUESTED (UTC)\tEXPIRES (UTC)\tMESSAGE"); err != nil {
+		return err
+	}
+	for _, r := range requests {
+		if _, err := fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%q\n", r.ID, r.Username, r.Requested.Format(time.DateTime), r.Expires().Format(time.DateTime), r.Message); err != nil {
 			return err
 		}
 	}

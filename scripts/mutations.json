@@ -1634,16 +1634,16 @@
   {
     "name": "member routes send pending accounts to the waiting page",
     "file": "internal/web/join.go",
-    "before": "\tif a.joinPages.RedirectPending(w, r) {",
-    "after": "\tif false && a.joinPages.RedirectPending(w, r) {",
+    "before": "\tif a.joinPagesFor(r).RedirectPending(w, r) {",
+    "after": "\tif false && a.joinPagesFor(r).RedirectPending(w, r) {",
     "package": "./internal/web",
     "run": "^TestPendingAccountRefusedEverywhere$"
   },
   {
     "name": "signing in a pending account shows the waiting page",
     "file": "internal/web/web.go",
-    "before": "if errors.Is(err, join.ErrPending) && a.joinPages.SignedIn(w, r, u.ID) == nil {",
-    "after": "if false && errors.Is(err, join.ErrPending) && a.joinPages.SignedIn(w, r, u.ID) == nil {",
+    "before": "if errors.Is(err, join.ErrPending) && a.joinPagesFor(r).SignedIn(w, r, u.ID) == nil {",
+    "after": "if false && errors.Is(err, join.ErrPending) && a.joinPagesFor(r).SignedIn(w, r, u.ID) == nil {",
     "package": "./internal/web",
     "run": "^TestPendingAccountRefusedEverywhere$"
   },
@@ -1694,5 +1694,37 @@
     "after": "<div class=\"join-request\">",
     "package": "./internal/web",
     "run": "^TestJoinRequestsThroughTheBrowser$"
+  },
+  {
+    "name": "join cookies follow forwarded HTTPS",
+    "file": "internal/web/join.go",
+    "before": "\tif a.secure(r) {\n\t\treturn a.joinSecure",
+    "after": "\tif a.config.SecureCookies {\n\t\treturn a.joinSecure",
+    "package": "./internal/web",
+    "run": "^TestJoinCookiesFollowTheSecureRule$"
+  },
+  {
+    "name": "join cookies are Secure only when Songstead's are",
+    "file": "internal/web/join.go",
+    "before": "\t\treturn a.joinSecure\n\t}\n\treturn a.joinPlain",
+    "after": "\t\treturn a.joinSecure\n\t}\n\treturn a.joinSecure",
+    "package": "./internal/web",
+    "run": "^TestJoinCookiesFollowTheSecureRule$"
+  },
+  {
+    "name": "list-users shows waiting requests",
+    "file": "cmd/songstead/accounts.go",
+    "before": "\treturn printRequests(ctx, s, out)",
+    "after": "\treturn nil",
+    "package": "./cmd/songstead",
+    "run": "^TestListUsersShowsRequestsApart$"
+  },
+  {
+    "name": "list-users quotes request messages",
+    "file": "cmd/songstead/accounts.go",
+    "before": "%s\\t%s\\t%q\\n\", r.ID",
+    "after": "%s\\t%s\\t%s\\n\", r.ID",
+    "package": "./cmd/songstead",
+    "run": "^TestListUsersShowsRequestsApart$"
   }
 ]

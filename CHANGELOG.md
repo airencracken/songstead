@@ -27,8 +27,8 @@
   upgraded database.
 - Requests stay off after the upgrade: the mode you had is kept, and an
   owner must choose Requests to turn them on. No service setting changes.
-- `songstead list-users`, `set-role` and `set-password` leave waiting
-  requests out. Backups and `songstead rehearse-restore` include waiting
+- `songstead list-users` shows waiting requests in their own section after
+  the accounts; `set-role` and `set-password` leave them out. Backups and `songstead rehearse-restore` include waiting
   requests; restoring an older backup brings back the requests it held.
 - This release uses Comfylib 0.18.0 and the ComfySSO module 0.1.1.
 
