@@ -35,7 +35,7 @@ func TestRestoreRehearsalMigratesOnlyTheDisposableCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := prior.Exec("DROP TABLE playlist_items; DROP TABLE playlists; DROP TABLE alternate_links; PRAGMA user_version=14"); err != nil {
+	if _, err := prior.Exec("DROP INDEX users_join_pending; DROP TABLE join_ticket_key; ALTER TABLE users DROP COLUMN join_approved_by; ALTER TABLE users DROP COLUMN join_approved_at; ALTER TABLE users DROP COLUMN join_via; ALTER TABLE users DROP COLUMN join_message; ALTER TABLE users DROP COLUMN join_requested_at; ALTER TABLE users DROP COLUMN join_nonce; DROP TABLE playlist_items; DROP TABLE playlists; DROP TABLE alternate_links; PRAGMA user_version=14"); err != nil {
 		t.Fatal(err)
 	}
 	if err := prior.Close(); err != nil {

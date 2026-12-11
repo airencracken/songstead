@@ -132,6 +132,7 @@ func TestMigrationRekeysSharedLinksWithoutMerging(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	undoJoinRequests(t, s.db)
 	if _, err := s.db.Exec("DROP INDEX recommendations_media; DROP INDEX music_states_listening; DROP INDEX group_members_user; DROP INDEX recommendations_group; DROP INDEX comments_author; DROP INDEX recommendations_created; PRAGMA user_version=15"); err != nil {
 		t.Fatal(err)
 	}

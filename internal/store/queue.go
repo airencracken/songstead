@@ -35,7 +35,7 @@ WITH available AS (
  FROM recommendations r JOIN recommendation_destinations d ON d.recommendation_id=r.id
  JOIN music_states ms ON ms.media_id=r.media_id AND ms.user_id=?
  WHERE ms.listening IN ('saved','revisit') AND ` + visible + `
- AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)
+ AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL)
  GROUP BY r.media_id
 )
 SELECT m.id,r.id,coalesce(r.title_override,m.title),coalesce(r.artist_override,m.artist),
@@ -85,7 +85,7 @@ func (s *Store) FinishQueueItem(ctx context.Context, viewer, mediaID int64) erro
 	}
 	result, err := s.db.ExecContext(ctx, `UPDATE music_states SET listening='listened',updated_at=?
  WHERE user_id=? AND media_id=? AND listening IN ('saved','revisit')
- AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)
+ AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL)
  AND EXISTS(SELECT 1 FROM recommendations r JOIN recommendation_destinations d ON d.recommendation_id=r.id
   WHERE r.media_id=music_states.media_id AND `+visible+`)`,
 		time.Now().Unix(), viewer, mediaID, viewer, viewer, viewer, viewer)

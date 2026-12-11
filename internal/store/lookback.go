@@ -57,7 +57,7 @@ const lookBackFrom = ` FROM recommendations r JOIN recommendation_destinations d
 
 func lookBackWhere(q LookBackQuery) (string, []any, error) {
 	where := visible + ` AND r.sender_id<>? AND r.created_at>=? AND r.created_at<?
- AND EXISTS(SELECT 1 FROM users active WHERE active.id=? AND active.suspended=0)`
+ AND EXISTS(SELECT 1 FROM users active WHERE active.id=? AND active.suspended=0 AND active.join_nonce IS NULL)`
 	args := []any{q.Viewer, q.Viewer, q.Viewer, q.Viewer, q.Start, q.End, q.Viewer}
 	switch q.Audience.Kind {
 	case "":

@@ -47,7 +47,7 @@ func (s *Store) CreateAPIKey(ctx context.Context, user int64, label, prefix, has
 	defer func() { _ = tx.Rollback() }()
 	var active bool
 	var held int
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0),(SELECT count(*) FROM api_keys WHERE user_id=?)`, user, user).Scan(&active, &held); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL),(SELECT count(*) FROM api_keys WHERE user_id=?)`, user, user).Scan(&active, &held); err != nil {
 		return 0, err
 	}
 	if !active {
@@ -98,7 +98,7 @@ func (s *Store) APIKeyByPrefix(ctx context.Context, prefix string) (APIKey, User
 	var k APIKey
 	var u User
 	err := s.db.QueryRowContext(ctx, `SELECT k.id,k.user_id,k.label,k.prefix,k.key_hash,k.scopes,k.created_at,u.id,u.username,u.role,u.can_invite,u.suspended
- FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0`, prefix).
+ FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0 AND u.join_nonce IS NULL`, prefix).
 		Scan(&k.ID, &k.UserID, &k.Label, &k.Prefix, &k.Hash, &k.Scopes, &k.CreatedAt, &u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended)
 	if errors.Is(err, sql.ErrNoRows) {
 		return APIKey{}, User{}, ErrMissing

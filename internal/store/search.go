@@ -90,7 +90,7 @@ func (s *Store) SearchMusic(ctx context.Context, viewer int64, raw string, befor
 	}
 	params = append(params, before, before, query, query, query, query, query, limit)
 	rows, err := s.db.QueryContext(ctx, selectRecommendation+` WHERE `+visible+`
- AND EXISTS(SELECT 1 FROM users v WHERE v.id=? AND v.suspended=0)`+candidate+`
+ AND EXISTS(SELECT 1 FROM users v WHERE v.id=? AND v.suspended=0 AND v.join_nonce IS NULL)`+candidate+`
  AND (?=0 OR r.id<?)
  AND (instr(songstead_fold(coalesce(r.title_override,m.title)),?)>0 OR instr(songstead_fold(coalesce(r.artist_override,m.artist)),?)>0
  OR instr(songstead_fold(r.note),?)>0 OR instr(songstead_fold(coalesce(l.genre,'')),?)>0
@@ -125,7 +125,7 @@ func (s *Store) SearchComments(ctx context.Context, viewer int64, raw string, be
  EXISTS(SELECT 1 FROM media_artwork a WHERE a.media_id=m.id)
  FROM comments c JOIN recommendations r ON r.id=c.recommendation_id
  JOIN recommendation_destinations d ON d.recommendation_id=r.id JOIN media m ON m.id=r.media_id
- JOIN users u ON u.id=c.author_id JOIN users v ON v.id=? AND v.suspended=0
+ JOIN users u ON u.id=c.author_id JOIN users v ON v.id=? AND v.suspended=0 AND v.join_nonce IS NULL
  WHERE `+visible+` AND `+commentVisible+`
  AND (?=0 OR c.id<?) AND instr(songstead_fold(c.body),?)>0 ORDER BY c.id DESC LIMIT ?`, viewer, viewer, viewer, viewer, before, before, query, limit)
 	if err != nil {

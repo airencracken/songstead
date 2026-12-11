@@ -166,6 +166,17 @@ func (s *Store) recommend(ctx context.Context, sender, recipient, group int64, r
 		return 0, err
 	}
 	defer tx.Rollback()
+	if recipient != sender && group == 0 {
+		// A private recommendation goes to an existing account, never to a
+		// request to join that an owner has not approved.
+		var member bool
+		if err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND join_nonce IS NULL)", recipient).Scan(&member); err != nil {
+			return 0, err
+		}
+		if !member {
+			return 0, ErrInvalid
+		}
+	}
 	if group != 0 {
 		var member int
 		err = tx.QueryRowContext(ctx, "SELECT 1 FROM group_members WHERE group_id=? AND user_id=?", group, sender).Scan(&member)
@@ -430,7 +441,7 @@ func (s *Store) SaveGroup(ctx context.Context, owner, id int64, name string, mem
 		// Only active accounts can join. An unknown or suspended ID is a bad
 		// request, not a foreign key failure.
 		var active bool
-		if err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)", u).Scan(&active); err != nil {
+		if err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL)", u).Scan(&active); err != nil {
 			return 0, err
 		}
 		if !active {

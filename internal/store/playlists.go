@@ -27,7 +27,7 @@ type PlaylistItem struct {
 const playlistColumns = `SELECT p.id,p.owner_id,coalesce(p.recipient_id,0),coalesce(p.group_id,0),p.title,owner.username
  FROM playlists p JOIN users owner ON owner.id=p.owner_id CROSS JOIN users viewer `
 
-const playlistAccess = `viewer.id=? AND viewer.suspended=0 AND owner.suspended=0
+const playlistAccess = `viewer.id=? AND viewer.suspended=0 AND viewer.join_nonce IS NULL AND owner.suspended=0 AND owner.join_nonce IS NULL
  AND (p.owner_id=viewer.id OR p.recipient_id=viewer.id OR EXISTS(
   SELECT 1 FROM group_members viewer_group JOIN group_members owner_group ON owner_group.group_id=viewer_group.group_id
   WHERE viewer_group.group_id=p.group_id AND viewer_group.user_id=viewer.id AND owner_group.user_id=p.owner_id))`
@@ -107,7 +107,7 @@ func (s *Store) NewPlaylist(ctx context.Context, owner int64, title string) (int
 		return 0, ErrInvalid
 	}
 	result, err := s.db.ExecContext(ctx, `INSERT INTO playlists(owner_id,title)
- SELECT id,? FROM users WHERE id=? AND suspended=0`, title, owner)
+ SELECT id,? FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL`, title, owner)
 	if err := mutationResult(result, err); err != nil {
 		return 0, err
 	}
@@ -120,8 +120,8 @@ func (s *Store) SavePlaylist(ctx context.Context, owner, id int64, title string,
 		return ErrInvalid
 	}
 	result, err := s.db.ExecContext(ctx, `UPDATE playlists SET title=?,recipient_id=nullif(?,0),group_id=nullif(?,0)
- WHERE id=? AND owner_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)
- AND (?=0 OR EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0))
+ WHERE id=? AND owner_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL)
+ AND (?=0 OR EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL))
  AND (?=0 OR EXISTS(SELECT 1 FROM group_members WHERE group_id=? AND user_id=?))`,
 		title, recipient, group, id, owner, owner, recipient, recipient, group, group, owner)
 	return mutationResult(result, err)
@@ -129,7 +129,7 @@ func (s *Store) SavePlaylist(ctx context.Context, owner, id int64, title string,
 
 func (s *Store) DeletePlaylist(ctx context.Context, owner, id int64) error {
 	result, err := s.db.ExecContext(ctx, `DELETE FROM playlists WHERE id=? AND owner_id=?
- AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)`, id, owner, owner)
+ AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL)`, id, owner, owner)
 	return mutationResult(result, err)
 }
 
@@ -137,7 +137,7 @@ func (s *Store) AddPlaylistItem(ctx context.Context, owner, id, recommendation i
 	result, err := s.db.ExecContext(ctx, `INSERT INTO playlist_items(playlist_id,recommendation_id,position)
  SELECT p.id,r.id,coalesce((SELECT max(position)+1 FROM playlist_items WHERE playlist_id=p.id),0)
  FROM playlists p JOIN recommendations r ON r.id=? JOIN recommendation_destinations d ON d.recommendation_id=r.id
- WHERE p.id=? AND p.owner_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0) AND `+visible+`
+ WHERE p.id=? AND p.owner_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL) AND `+visible+`
  AND ((SELECT count(*) FROM playlist_items WHERE playlist_id=p.id)<? OR EXISTS(
  SELECT 1 FROM playlist_items WHERE playlist_id=p.id AND recommendation_id=r.id))
  LIMIT 1 ON CONFLICT(playlist_id,recommendation_id) DO UPDATE SET position=playlist_items.position`,
@@ -147,7 +147,7 @@ func (s *Store) AddPlaylistItem(ctx context.Context, owner, id, recommendation i
 
 func (s *Store) RemovePlaylistItem(ctx context.Context, owner, id, recommendation int64) error {
 	result, err := s.db.ExecContext(ctx, `DELETE FROM playlist_items WHERE playlist_id=? AND recommendation_id=?
- AND EXISTS(SELECT 1 FROM playlists p JOIN users u ON u.id=p.owner_id WHERE p.id=playlist_id AND u.id=? AND u.suspended=0)`,
+ AND EXISTS(SELECT 1 FROM playlists p JOIN users u ON u.id=p.owner_id WHERE p.id=playlist_id AND u.id=? AND u.suspended=0 AND u.join_nonce IS NULL)`,
 		id, recommendation, owner)
 	return mutationResult(result, err)
 }

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"github.com/airencracken/comfylib/invitation"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/token"
 	"golang.org/x/crypto/bcrypt"
 	"time"
@@ -20,7 +21,7 @@ type Invitation struct {
 
 func inviteAllowed(ctx context.Context, tx *sql.Tx, actor int64) error {
 	var ok bool
-	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND (role='owner' OR can_invite=1))", actor).Scan(&ok); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL AND (role='owner' OR can_invite=1))", actor).Scan(&ok); err != nil {
 		return err
 	}
 	if !ok {
@@ -64,7 +65,7 @@ func (s *Store) Invitations(ctx context.Context, actor int64, offset int) ([]Inv
 		return nil, ErrInvalid
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT i.id,i.creator_id,i.prefix,i.label,u.username,i.created_at,i.expires_at,i.max_uses,i.uses,i.revoked FROM invitations i JOIN users u ON u.id=i.creator_id
- WHERE EXISTS(SELECT 1 FROM users a WHERE a.id=? AND a.suspended=0 AND (a.role='owner' OR (a.can_invite=1 AND i.creator_id=a.id))) ORDER BY i.id DESC LIMIT 51 OFFSET ?`, actor, offset)
+ WHERE EXISTS(SELECT 1 FROM users a WHERE a.id=? AND a.suspended=0 AND a.join_nonce IS NULL AND (a.role='owner' OR (a.can_invite=1 AND i.creator_id=a.id))) ORDER BY i.id DESC LIMIT 51 OFFSET ?`, actor, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -80,10 +81,10 @@ func (s *Store) Invitations(ctx context.Context, actor int64, offset int) ([]Inv
 	return out, rows.Err()
 }
 func (s *Store) RevokeInvitation(ctx context.Context, actor, id int64) error {
-	return mutationResult(s.db.ExecContext(ctx, `UPDATE invitations SET revoked=1 WHERE id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND (role='owner' OR (can_invite=1 AND invitations.creator_id=users.id)))`, id, actor))
+	return mutationResult(s.db.ExecContext(ctx, `UPDATE invitations SET revoked=1 WHERE id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL AND (role='owner' OR (can_invite=1 AND invitations.creator_id=users.id)))`, id, actor))
 }
 
-const usableInvitation = `SELECT i.id,i.creator_id FROM invitations i JOIN users u ON u.id=i.creator_id WHERE i.token_hash=? AND i.revoked=0 AND (i.expires_at=0 OR i.expires_at>?) AND (i.max_uses=0 OR i.uses<i.max_uses) AND u.suspended=0 AND (u.role='owner' OR u.can_invite=1)`
+const usableInvitation = `SELECT i.id,i.creator_id FROM invitations i JOIN users u ON u.id=i.creator_id WHERE i.token_hash=? AND i.revoked=0 AND (i.expires_at=0 OR i.expires_at>?) AND (i.max_uses=0 OR i.uses<i.max_uses) AND u.suspended=0 AND u.join_nonce IS NULL AND (u.role='owner' OR u.can_invite=1)`
 
 func checkInvitation(ctx context.Context, db settingsReader, raw string) (id, creator int64, err error) {
 	if _, ok := token.SplitPrefixed("sgi", raw); !ok {
@@ -150,8 +151,15 @@ func (s *Store) Join(ctx context.Context, raw, name, password string) (int64, er
 	}
 	return id, tx.Commit()
 }
+
+// Accounts lists every member, suspended or not, with how each joined.
+// Requests to join that an owner has not approved are not accounts yet; the
+// owners' queue lists them.
 func (s *Store) Accounts(ctx context.Context) ([]User, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT u.id,u.username,u.role,u.can_invite,u.suspended,coalesce(inviter.username,'') FROM users u LEFT JOIN users inviter ON inviter.id=u.invited_by ORDER BY u.username`)
+	rows, err := s.db.QueryContext(ctx, `SELECT u.id,u.username,u.role,u.can_invite,u.suspended,coalesce(inviter.username,''),
+ u.join_requested_at,u.join_message,u.join_via,u.join_approved_at,coalesce(u.join_approved_by,0),coalesce(approver.username,'')
+ FROM users u LEFT JOIN users inviter ON inviter.id=u.invited_by LEFT JOIN users approver ON approver.id=u.join_approved_by
+ WHERE u.join_nonce IS NULL ORDER BY u.username`)
 	if err != nil {
 		return nil, err
 	}
@@ -159,8 +167,16 @@ func (s *Store) Accounts(ctx context.Context) ([]User, error) {
 	out := []User{}
 	for rows.Next() {
 		var u User
-		if err := rows.Scan(&u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended, &u.InvitedBy); err != nil {
+		var requested, approved sql.NullInt64
+		if err := rows.Scan(&u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended, &u.InvitedBy,
+			&requested, &u.Joined.Message, &u.Joined.Via, &approved, &u.Joined.Approver, &u.JoinApprover); err != nil {
 			return nil, err
+		}
+		u.Joined.ID, u.Joined.Username, u.Joined.State = u.ID, u.Username, join.Member
+		if approved.Valid {
+			u.Joined.Requested, u.Joined.Approved = fromUnix(requested), fromUnix(approved)
+		} else {
+			u.Joined.Message, u.Joined.Via, u.Joined.Approver, u.JoinApprover = "", "", 0, ""
 		}
 		out = append(out, u)
 	}
@@ -185,7 +201,7 @@ func (s *Store) ChangeAccount(ctx context.Context, actor, target int64, action, 
 }
 func changeAccount(ctx context.Context, tx *sql.Tx, target int64, action, value string) error {
 	var u User
-	err := tx.QueryRowContext(ctx, "SELECT role,suspended FROM users WHERE id=?", target).Scan(&u.Role, &u.Suspended)
+	err := tx.QueryRowContext(ctx, "SELECT role,suspended FROM users WHERE id=? AND join_nonce IS NULL", target).Scan(&u.Role, &u.Suspended)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrMissing
 	}
@@ -209,7 +225,7 @@ func changeAccount(ctx context.Context, tx *sql.Tx, target int64, action, value 
 	}
 	if u.Role == "owner" && !u.Suspended && ((action == "role" && value == "member") || (action == "suspended" && value == "1")) {
 		var count int
-		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE role='owner' AND suspended=0").Scan(&count); err != nil {
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE role='owner' AND suspended=0 AND join_nonce IS NULL").Scan(&count); err != nil {
 			return err
 		}
 		if count <= 1 {
@@ -244,7 +260,7 @@ func (s *Store) SetRole(ctx context.Context, name, role string) error {
 	}
 	defer tx.Rollback()
 	var id int64
-	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE username=?", name).Scan(&id); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE username=? AND join_nonce IS NULL", name).Scan(&id); err != nil {
 		return err
 	}
 	if err := changeAccount(ctx, tx, id, "role", role); err != nil {
@@ -262,7 +278,7 @@ func (s *Store) CreatePasswordReset(ctx context.Context, actor, target int64) (s
 	if err := requireOwner(ctx, tx, actor); err != nil {
 		return "", err
 	}
-	result, err := tx.ExecContext(ctx, `INSERT INTO password_resets(user_id,token_hash,password_hash,expires_at) SELECT id,?,password_hash,? FROM users WHERE id=? AND suspended=0
+	result, err := tx.ExecContext(ctx, `INSERT INTO password_resets(user_id,token_hash,password_hash,expires_at) SELECT id,?,password_hash,? FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL
  ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,password_hash=excluded.password_hash,expires_at=excluded.expires_at`, secret.Hash, time.Now().Add(time.Hour).Unix(), target)
 	if err := mutationResult(result, err); err != nil {
 		return "", err
@@ -284,7 +300,7 @@ func (s *Store) CancelPasswordReset(ctx context.Context, actor, target int64) er
 	return tx.Commit()
 }
 
-const usableReset = `SELECT u.id FROM password_resets r JOIN users u ON u.id=r.user_id WHERE r.token_hash=? AND r.expires_at>? AND r.password_hash=u.password_hash AND u.suspended=0`
+const usableReset = `SELECT u.id FROM password_resets r JOIN users u ON u.id=r.user_id WHERE r.token_hash=? AND r.expires_at>? AND r.password_hash=u.password_hash AND u.suspended=0 AND u.join_nonce IS NULL`
 
 func checkReset(ctx context.Context, db settingsReader, raw string) (int64, error) {
 	if _, ok := token.SplitPrefixed("sgr", raw); !ok {
@@ -372,7 +388,7 @@ func (s *Store) ChangePassword(ctx context.Context, id int64, verifiedHash, pass
 	}
 	defer tx.Rollback()
 	var ok bool
-	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND password_hash=? AND suspended=0)", id, verifiedHash).Scan(&ok); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND password_hash=? AND suspended=0 AND join_nonce IS NULL)", id, verifiedHash).Scan(&ok); err != nil {
 		return 0, err
 	}
 	if !ok {

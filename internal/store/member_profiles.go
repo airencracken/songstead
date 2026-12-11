@@ -22,7 +22,7 @@ func readMemberProfile(ctx context.Context, db interface {
 }, id int64) (MemberProfile, error) {
 	var p MemberProfile
 	var links string
-	err := db.QueryRowContext(ctx, `SELECT u.id,u.username,coalesce(p.name,''),coalesce(p.bio,''),coalesce(p.links,'[]') FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id WHERE u.id=? AND u.suspended=0`, id).Scan(&p.ID, &p.Username, &p.Biography.Name, &p.Biography.Bio, &links)
+	err := db.QueryRowContext(ctx, `SELECT u.id,u.username,coalesce(p.name,''),coalesce(p.bio,''),coalesce(p.links,'[]') FROM users u LEFT JOIN member_profiles p ON p.user_id=u.id WHERE u.id=? AND u.suspended=0 AND u.join_nonce IS NULL`, id).Scan(&p.ID, &p.Username, &p.Biography.Name, &p.Biography.Bio, &links)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrMissing
 	}
@@ -51,7 +51,7 @@ func (s *Store) SetMemberProfile(ctx context.Context, id int64, p memberprofile.
 	if err != nil {
 		return err
 	}
-	result, err := s.db.ExecContext(ctx, `INSERT INTO member_profiles(user_id,name,bio,links) SELECT id,?,?,? FROM users WHERE id=? AND suspended=0 ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,bio=excluded.bio,links=excluded.links`, p.Name, p.Bio, string(links), id)
+	result, err := s.db.ExecContext(ctx, `INSERT INTO member_profiles(user_id,name,bio,links) SELECT id,?,?,? FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,bio=excluded.bio,links=excluded.links`, p.Name, p.Bio, string(links), id)
 	if err != nil {
 		return err
 	}

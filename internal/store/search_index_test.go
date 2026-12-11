@@ -123,6 +123,7 @@ func TestSearchIndexMigrationFailureAtomicityAndSnapshotValidation(t *testing.T)
 	if e != nil {
 		t.Fatal(e)
 	}
+	undoJoinRequests(t, s.db)
 	if _, e = s.db.Exec(`DROP TRIGGER search_recommendations_insert;DROP TRIGGER search_recommendations_update;DROP TRIGGER search_recommendations_delete;DROP TRIGGER search_recommendation_labels_insert;DROP TRIGGER search_recommendation_labels_update;DROP TRIGGER search_recommendation_labels_delete;DROP TRIGGER search_media_update;DROP TABLE music_search;CREATE TABLE music_search(block_migration);PRAGMA user_version=10`); e != nil {
 		t.Fatal(e)
 	}

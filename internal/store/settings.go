@@ -23,6 +23,10 @@ type Settings struct {
 	Mascot, Favicon                                                      bool
 	// Palette is the owner's site palette; empty means Songstead's default.
 	Palette string `json:",omitempty"`
+	// JoinWaiting and JoinPerHour are the owner's limits for requests to
+	// join; zero means comfylib's defaults. Only SaveJoinLimits changes them.
+	JoinWaiting int `json:",omitempty"`
+	JoinPerHour int `json:",omitempty"`
 }
 
 func DefaultSettings(base, witmoot string) Settings {
@@ -87,7 +91,10 @@ func ValidateSettings(v Settings) error {
 	if !validText(v.Name, 1, 80) || strings.ContainsAny(v.Name, "\r\n\t") || !validText(v.WelcomeTitle, 1, 120) || !validText(v.WelcomeText, 0, 2000) || !validText(v.HouseRules, 0, 5000) || !validText(v.OwnerContact, 0, 500) {
 		return ErrInvalid
 	}
-	if v.JoinMode != "closed" && v.JoinMode != "invite" && v.JoinMode != "open" {
+	if v.JoinMode != "closed" && v.JoinMode != "invite" && v.JoinMode != "requests" && v.JoinMode != "open" {
+		return ErrInvalid
+	}
+	if !validJoinLimits(v) {
 		return ErrInvalid
 	}
 	if v.Palette != "" {
@@ -121,7 +128,7 @@ func ValidateSettings(v Settings) error {
 }
 func requireOwner(ctx context.Context, tx *sql.Tx, actor int64) error {
 	var ok bool
-	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND role='owner' AND suspended=0)", actor).Scan(&ok); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND role='owner' AND suspended=0 AND join_nonce IS NULL)", actor).Scan(&ok); err != nil {
 		return err
 	}
 	if !ok {
@@ -146,14 +153,27 @@ func (s *Store) SaveSettings(ctx context.Context, actor int64, v *Settings) erro
 	if v == nil {
 		_, err = tx.ExecContext(ctx, "DELETE FROM instance_settings")
 	} else {
-		raw, encodeErr := json.Marshal(v)
-		if encodeErr != nil {
-			return encodeErr
+		// The limits for requests to join have their own form; keep the
+		// stored ones whatever the settings form held.
+		current, readErr := readSettings(ctx, tx, DefaultSettings("", ""))
+		if readErr != nil {
+			return readErr
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO instance_settings(id,content) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET content=excluded.content", string(raw))
+		saved := *v
+		saved.JoinWaiting, saved.JoinPerHour = current.JoinWaiting, current.JoinPerHour
+		err = writeSettings(ctx, tx, saved)
 	}
 	if err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+func writeSettings(ctx context.Context, tx *sql.Tx, v Settings) error {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "INSERT INTO instance_settings(id,content) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET content=excluded.content", string(raw))
+	return err
 }

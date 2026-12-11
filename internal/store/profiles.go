@@ -55,7 +55,7 @@ func (s *Store) SetAnimationPreference(ctx context.Context, user int64, animate 
 
 func (s *Store) Picture(ctx context.Context, viewer, user int64, still bool) ([]byte, string, error) {
 	var exists bool
-	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0)", user).Scan(&exists); err != nil {
+	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL)", user).Scan(&exists); err != nil {
 		return nil, "", err
 	}
 	if !exists {

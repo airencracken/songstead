@@ -51,7 +51,7 @@ func serviceOf(parsed media.Link, raw string) (string, string) {
 func (s *Store) AlternateLinks(ctx context.Context, viewer, id int64) ([]AlternateLink, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT a.id,a.url FROM alternate_links a
  JOIN recommendations r ON r.id=a.recommendation_id JOIN recommendation_destinations d ON d.recommendation_id=r.id
- WHERE r.id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0) AND `+visible+` ORDER BY a.id`,
+ WHERE r.id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL) AND `+visible+` ORDER BY a.id`,
 		id, viewer, viewer, viewer, viewer)
 	if err != nil {
 		return nil, err
@@ -81,7 +81,7 @@ func (s *Store) AddAlternateLink(ctx context.Context, owner, id int64, raw strin
 	result, err := s.db.ExecContext(ctx, `INSERT INTO alternate_links(recommendation_id,url)
  SELECT r.id,? FROM recommendations r JOIN media m ON m.id=r.media_id
  JOIN recommendation_destinations d ON d.recommendation_id=r.id
- WHERE r.id=? AND r.sender_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0) AND `+visible+`
+ WHERE r.id=? AND r.sender_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL) AND `+visible+`
  AND ?<>coalesce(nullif(r.source_url,''),m.original_url)
  AND ((SELECT count(*) FROM alternate_links WHERE recommendation_id=r.id)<? OR EXISTS(
  SELECT 1 FROM alternate_links WHERE recommendation_id=r.id AND url=?))
@@ -93,7 +93,7 @@ func (s *Store) AddAlternateLink(ctx context.Context, owner, id int64, raw strin
 func (s *Store) RemoveAlternateLink(ctx context.Context, owner, id, link int64) error {
 	result, err := s.db.ExecContext(ctx, `DELETE FROM alternate_links WHERE id=? AND recommendation_id=?
  AND EXISTS(SELECT 1 FROM recommendations r JOIN recommendation_destinations d ON d.recommendation_id=r.id
- WHERE r.id=? AND r.sender_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0) AND `+visible+`)`,
+ WHERE r.id=? AND r.sender_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL) AND `+visible+`)`,
 		link, id, id, owner, owner, owner, owner, owner)
 	return mutationResult(result, err)
 }

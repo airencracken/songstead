@@ -40,7 +40,7 @@ func (a *App) registerSharedSignIn(mux *http.ServeMux) error {
 
 func (a *App) sharedSignIn(w http.ResponseWriter, r *http.Request, id int64) (string, error) {
 	var name string
-	if err := a.store.DB().QueryRowContext(r.Context(), "SELECT username FROM users WHERE id=? AND suspended=0", id).Scan(&name); err != nil {
+	if err := a.store.DB().QueryRowContext(r.Context(), "SELECT username FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL", id).Scan(&name); err != nil {
 		return "", err
 	}
 	u, hash, err := a.store.Credentials(r.Context(), name)

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"github.com/airencracken/comfylib/analytics"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/password"
 	"github.com/airencracken/comfylib/twofactor"
 	"net/url"
@@ -46,6 +47,10 @@ type User struct {
 	CanInvite bool   `json:"can_invite"`
 	Suspended bool   `json:"suspended"`
 	InvitedBy string `json:"invited_by,omitempty"`
+	// Joined records how a member who asked to join was approved, for the
+	// owners' accounts page; JoinApprover names the approving owner.
+	Joined       join.Request `json:"-"`
+	JoinApprover string       `json:"-"`
 }
 type Recommendation struct {
 	ID, MediaID, SenderID, RecipientID                                              int64
@@ -143,7 +148,7 @@ END;`); err != nil {
 				return err
 			}
 		} else {
-			file := map[int]string{1: "migrations/001_initial.sql", 2: "migrations/002_quiet_inbox.sql", 3: "migrations/003_recent.sql", 4: "migrations/004_owners.sql", 5: "migrations/005_administration.sql", 6: "migrations/006_music_browsing.sql", 7: "migrations/007_profiles.sql", 8: "migrations/008_member_profiles.sql", 9: "migrations/009_song_likes.sql", 10: "migrations/010_post_edits.sql", 11: "migrations/011_search_index.sql", 12: "migrations/012_operational_metrics.sql", 14: "migrations/014_listening_queue.sql", 15: "migrations/015_playlists.sql", 16: "migrations/016_read_indexes.sql", 17: "migrations/017_api_keys.sql"}[next]
+			file := map[int]string{1: "migrations/001_initial.sql", 2: "migrations/002_quiet_inbox.sql", 3: "migrations/003_recent.sql", 4: "migrations/004_owners.sql", 5: "migrations/005_administration.sql", 6: "migrations/006_music_browsing.sql", 7: "migrations/007_profiles.sql", 8: "migrations/008_member_profiles.sql", 9: "migrations/009_song_likes.sql", 10: "migrations/010_post_edits.sql", 11: "migrations/011_search_index.sql", 12: "migrations/012_operational_metrics.sql", 14: "migrations/014_listening_queue.sql", 15: "migrations/015_playlists.sql", 16: "migrations/016_read_indexes.sql", 17: "migrations/017_api_keys.sql", 18: "migrations/018_join_requests.sql"}[next]
 			data, err := migrations.ReadFile(file)
 			if err != nil {
 				return err
@@ -167,6 +172,11 @@ END;`); err != nil {
 				return err
 			}
 		}
+		if next == 18 {
+			if err := makeJoinTicketKey(tx); err != nil {
+				return err
+			}
+		}
 		if next == 6 || next == 7 || next == 10 {
 			if err := queueArtwork(tx); err != nil {
 				return err
@@ -180,7 +190,7 @@ END;`); err != nil {
 }
 
 // currentSchema is the newest application migration this binary applies.
-const currentSchema = 17
+const currentSchema = 18
 
 // forgetActivity removes the per-account and per-item analytics table kept by
 // 0.15 and 0.16. Metrics describe operational health only.
@@ -292,7 +302,7 @@ func (s *Store) SetPassword(ctx context.Context, name, password string) error {
 	}
 	defer tx.Rollback()
 	var id int64
-	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE username=?", name).Scan(&id); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE username=? AND join_nonce IS NULL", name).Scan(&id); err != nil {
 		return err
 	}
 	// An operator resetting a password from the terminal is recovering the
@@ -306,12 +316,12 @@ func (s *Store) SetPassword(ctx context.Context, name, password string) error {
 func (s *Store) Credentials(ctx context.Context, name string) (User, string, error) {
 	var u User
 	var hash string
-	err := s.db.QueryRowContext(ctx, "SELECT id,username,role,can_invite,suspended,password_hash FROM users WHERE username=?", name).Scan(&u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended, &hash)
+	err := s.db.QueryRowContext(ctx, "SELECT id,username,role,can_invite,suspended,password_hash FROM users WHERE username=? AND join_nonce IS NULL", name).Scan(&u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended, &hash)
 	return u, hash, err
 }
 
 func (s *Store) Users(ctx context.Context, except int64) ([]User, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id,username,role,can_invite,suspended FROM users WHERE id!=? AND suspended=0 ORDER BY username", except)
+	rows, err := s.db.QueryContext(ctx, "SELECT id,username,role,can_invite,suspended FROM users WHERE id!=? AND suspended=0 AND join_nonce IS NULL ORDER BY username", except)
 	if err != nil {
 		return nil, err
 	}
@@ -329,7 +339,7 @@ func (s *Store) Users(ctx context.Context, except int64) ([]User, error) {
 
 func (s *Store) Session(ctx context.Context, secret string) (User, error) {
 	var u User
-	err := s.db.QueryRowContext(ctx, "SELECT u.id,u.username,u.role,u.can_invite,u.suspended FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>? AND u.suspended=0", token.Hash(secret), time.Now().Unix()).Scan(&u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended)
+	err := s.db.QueryRowContext(ctx, "SELECT u.id,u.username,u.role,u.can_invite,u.suspended FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>? AND u.suspended=0 AND u.join_nonce IS NULL", token.Hash(secret), time.Now().Unix()).Scan(&u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended)
 	return u, err
 }
 
@@ -345,7 +355,7 @@ func (s *Store) NewSession(ctx context.Context, user int64, verifiedHash string)
 	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at<=?", time.Now().Unix()); err != nil {
 		return "", err
 	}
-	result, err := tx.ExecContext(ctx, "INSERT INTO sessions(token_hash,user_id,expires_at) SELECT ?,id,? FROM users WHERE id=? AND password_hash=? AND suspended=0", hash, time.Now().Add(7*24*time.Hour).Unix(), user, verifiedHash)
+	result, err := tx.ExecContext(ctx, "INSERT INTO sessions(token_hash,user_id,expires_at) SELECT ?,id,? FROM users WHERE id=? AND password_hash=? AND suspended=0 AND join_nonce IS NULL", hash, time.Now().Add(7*24*time.Hour).Unix(), user, verifiedHash)
 	if err != nil {
 		return "", err
 	}

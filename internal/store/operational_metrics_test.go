@@ -51,6 +51,7 @@ func TestSchema12RemovesStoredActivity(t *testing.T) {
 	now := time.Now().Unix()
 	// The table and rows 0.15 and 0.16 kept, including an identifier shaped
 	// like an injection attempt.
+	undoJoinRequests(t, s.db)
 	if _, err := s.db.Exec(`CREATE TABLE comfy_analytics_activity(day INTEGER, kind TEXT, member TEXT, item TEXT, count INTEGER, last_at INTEGER, PRIMARY KEY(day,kind,member,item));
 		INSERT INTO comfy_analytics_activity VALUES(?, 'login', '1', '', 4, ?), (?, 'recommendation', '2', 'x'';--', 1, ?);
 		PRAGMA user_version=11`, now/86400, now, now/86400, now); err != nil {
@@ -84,6 +85,7 @@ func TestSchema12MigrationRemovesDetailInsideTheMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	undoJoinRequests(t, s.db)
 	if _, err := s.db.Exec("CREATE TABLE comfy_analytics_activity(x); PRAGMA user_version=11"); err != nil {
 		t.Fatal(err)
 	}

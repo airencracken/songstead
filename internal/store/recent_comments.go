@@ -36,7 +36,7 @@ func (s *Store) RecentComments(ctx context.Context, viewer, before int64, limit 
  JOIN recommendation_destinations d ON d.recommendation_id=r.id
  JOIN media m ON m.id=r.media_id
  JOIN users u ON u.id=c.author_id
- JOIN users v ON v.id=? AND v.suspended=0
+ JOIN users v ON v.id=? AND v.suspended=0 AND v.join_nonce IS NULL
  WHERE r.visibility='members' AND `+visible+`
  AND (?=0 OR c.id<?)
  AND `+commentVisible+`

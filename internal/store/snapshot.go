@@ -168,6 +168,11 @@ func ValidateSnapshot(ctx context.Context, path string) error {
 			return err
 		}
 	}
+	if version >= 18 {
+		if err := validateJoinSnapshot(ctx, db); err != nil {
+			return err
+		}
+	}
 	if version >= 15 {
 		if err := validatePlaylistSnapshot(ctx, db); err != nil {
 			return err
@@ -219,4 +224,31 @@ func validatePlaylistSnapshot(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	return rows.Close()
+}
+
+// validateJoinSnapshot rejects databases claiming schema 18 without the
+// columns for requests to join and the ticket key, or with a pending account
+// that holds a role or has no request time.
+func validateJoinSnapshot(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, "SELECT join_nonce,join_requested_at,join_message,join_via,join_approved_at,join_approved_by FROM users LIMIT 0")
+	if err != nil {
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	var keys, invalid int
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM join_ticket_key WHERE id=1 AND length(secret)=32").Scan(&keys); err != nil {
+		return err
+	}
+	if keys != 1 {
+		return errors.New("snapshot has no key for requests to join")
+	}
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE join_nonce IS NOT NULL AND (role<>'member' OR join_requested_at IS NULL OR join_approved_at IS NOT NULL)").Scan(&invalid); err != nil {
+		return err
+	}
+	if invalid != 0 {
+		return errors.New("snapshot has invalid requests to join")
+	}
+	return nil
 }

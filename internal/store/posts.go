@@ -19,7 +19,7 @@ type PostEdit struct {
 // and suspension, so a visible post alone never grants mutation rights.
 func ownPost(ctx context.Context, tx *sql.Tx, actor, id int64) (int64, error) {
 	var mid int64
-	err := tx.QueryRowContext(ctx, `SELECT r.media_id FROM recommendations r JOIN recommendation_destinations d ON d.recommendation_id=r.id WHERE r.id=? AND r.sender_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0) AND `+visible, id, actor, actor, actor, actor, actor).Scan(&mid)
+	err := tx.QueryRowContext(ctx, `SELECT r.media_id FROM recommendations r JOIN recommendation_destinations d ON d.recommendation_id=r.id WHERE r.id=? AND r.sender_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL) AND `+visible, id, actor, actor, actor, actor, actor).Scan(&mid)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, ErrMissing
 	}
