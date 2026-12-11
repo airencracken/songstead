@@ -11,12 +11,12 @@ music service account. After installing, create the first owner with
 On amd64, using the GitHub CLI:
 
 ```sh
-gh release download v0.23.1 --repo airencracken/songstead \
-    --pattern songstead_0.23.1_linux_amd64.tar.gz \
-    --pattern songstead_0.23.1_checksums.txt
-sha256sum --check --ignore-missing songstead_0.23.1_checksums.txt
-tar -xzf songstead_0.23.1_linux_amd64.tar.gz
-cd songstead_0.23.1_linux_amd64
+gh release download v0.24.0 --repo airencracken/songstead \
+    --pattern songstead_0.24.0_linux_amd64.tar.gz \
+    --pattern songstead_0.24.0_checksums.txt
+sha256sum --check --ignore-missing songstead_0.24.0_checksums.txt
+tar -xzf songstead_0.24.0_linux_amd64.tar.gz
+cd songstead_0.24.0_linux_amd64
 ./songstead --version
 ```
 
@@ -33,7 +33,7 @@ keywords as the overlay guide describes:
 
 ```sh
 emaint sync -r comfyware
-emerge --ask =www-apps/songstead-0.23.1::comfyware
+emerge --ask =www-apps/songstead-0.24.0::comfyware
 ```
 
 ## Build the published source
@@ -41,7 +41,7 @@ emerge --ask =www-apps/songstead-0.23.1::comfyware
 Source builds need Go 1.26.12 or later on 1.26, or Go 1.27.5 or later on 1.27, and use the published Comfylib v0.18.0:
 
 ```sh
-git clone --branch v0.23.1 https://github.com/airencracken/songstead.git
+git clone --branch v0.24.0 https://github.com/airencracken/songstead.git
 cd songstead
 GOWORK=off make check build
 ```

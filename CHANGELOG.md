@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.24.0
 
 - **Requests to join.** "Who can join?" has a new mode, Requests: anyone can
   ask to join at `/join` with a username, a password and a short message to
@@ -30,7 +30,7 @@
 - `songstead list-users` shows waiting requests in their own section after
   the accounts; `set-role` and `set-password` leave them out. Backups and `songstead rehearse-restore` include waiting
   requests; restoring an older backup brings back the requests it held.
-- This release uses Comfylib 0.18.0 and the ComfySSO module 0.1.1.
+- This release uses Comfylib 0.18.0 and the ComfySSO module 0.1.1, and its binaries are built with Go 1.27.5.
 
 ## 0.23.1
 
