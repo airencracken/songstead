@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+- **Requests to join.** "Who can join?" has a new mode, Requests: anyone can
+  ask to join at `/join` with a username, a password and a short message to
+  the owners, and an owner approves each account. Until then the request can
+  do nothing: signing in shows only a page saying it is waiting, with buttons
+  to sign out or withdraw it, and it never appears in member lists, groups,
+  playlists, recommendations or a look back, nor works with an API key.
+  Invitation links still make an account at once in every mode but Closed.
+- Owners find waiting requests at the top of Accounts, with Approve and
+  Decline, and a count beside Admin and the Accounts tab on every page.
+  Approved accounts are ordinary members, and their entry says who approved
+  them and when, with their message. Declined and withdrawn requests are
+  deleted, and requests nobody answers are deleted after 30 days. Songstead
+  sends no email about requests.
+- Owners can change how many requests may wait at once (default 50) and how
+  many one visitor may send an hour (default 5) on the settings page.
+
+### For owners and operators
+
+- Back up the stopped data directory before upgrading and keep it for a
+  downgrade. Startup applies schema 18, which adds the request columns to the
+  accounts table and a table holding a random key that signs the waiting
+  page's cookie. It runs once on first start; an older binary cannot open the
+  upgraded database.
+- Requests stay off after the upgrade: the mode you had is kept, and an
+  owner must choose Requests to turn them on. No service setting changes.
+- `songstead list-users`, `set-role` and `set-password` leave waiting
+  requests out. Backups and `songstead rehearse-restore` include waiting
+  requests; restoring an older backup brings back the requests it held.
+- This release uses Comfylib 0.18.0 and the ComfySSO module 0.1.1.
+
 ## 0.23.1
 
 0.23.0 was tagged but never published, so 0.23.1 is the first release of this series and contains everything listed under 0.23.0. Its binaries are built with Go 1.27.5, which fixes standard library vulnerabilities GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052. Follow the upgrade notes under 0.23.0.

@@ -88,7 +88,11 @@ installing into an empty private directory.
 
 Instance settings are stored as an override and read on each request, so saves
 apply at once. Owner checks, invitation use, account changes and the last-owner
-rule run inside write transactions. A password reset changes the password,
+rule run inside write transactions. Requests to join use Comfylib's `join`
+package: a pending account is a users row with `join_nonce` set, every query
+for an active member requires `join_nonce IS NULL`, and a pending account only
+ever holds a signed waiting ticket (keyed by a random secret stored in the
+database), never a session. A password reset changes the password,
 revokes sessions and uses up the link together. Branding uploads normalize both
 images before one database update.
 

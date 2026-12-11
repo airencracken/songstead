@@ -95,7 +95,7 @@ text 404 or 405 before any key is checked against a route.
 | Situation | Status | `WWW-Authenticate` |
 | --- | --- | --- |
 | No key | 401 | `Bearer realm="songstead"` |
-| A key that is unknown, revoked, malformed or belongs to a suspended member | 401 | `Bearer realm="songstead", error="invalid_token"` |
+| A key that is unknown, revoked, malformed or belongs to a suspended member or an unapproved request to join | 401 | `Bearer realm="songstead", error="invalid_token"` |
 | A key without the route's permission | 403 | `Bearer realm="songstead", error="insufficient_scope", scope="read"` |
 | Bad `limit`, `offset` or another parameter | 400 | none |
 | An unknown path | 404 | none |

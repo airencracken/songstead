@@ -46,8 +46,8 @@ Current release: 0.23.1. See the [changelog](CHANGELOG.md).
 - Create a read-only API key so a widget, such as one in Overlook, can show
   what is next in your queue. See the [API](docs/api.md).
 
-Owners invite people, manage accounts and choose whether conversations happen
-here, in Witmoot, or both. See [how the inbox works](docs/quiet-inbox.md).
+Owners invite people or let them ask to join, manage accounts and choose
+whether conversations happen here, in Witmoot, or both. See [how the inbox works](docs/quiet-inbox.md).
 
 ## Install
 

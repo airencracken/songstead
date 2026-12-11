@@ -47,9 +47,18 @@ access to open.
 
 ## Invite people
 
-Joining starts as **Invitation only**. Choose **Closed** to pause joining or
-**Anyone can create an account** for open sign-up. Music pages need an account
-in every mode. Closing keeps existing accounts and invitations.
+Choose who can join under **Joining** in instance settings. Music pages need an
+account in every mode.
+
+| Mode | Who can make an account |
+| --- | --- |
+| **Closed** | Nobody on the web, not even with an invitation. Owners add accounts with `songstead create-user`. Existing accounts and invitations are kept. |
+| **Invitation only** (the default) | People with an invitation link. |
+| **Requests** | Anyone can ask to join; an owner approves each account. Invitation links still make an account at once. |
+| **Anyone can create an account** | Anybody, at once. |
+
+Upgrading keeps the mode you had, so requests stay off until an owner picks
+**Requests**.
 
 Create an invitation under **Invitations**. The default is one use within seven
 days. Limits go up to 10,000 uses and 3,650 days; zero means no limit. Copy the
@@ -60,6 +69,35 @@ an invitation to stop further use.
 The person opening the link reads the house rules, picks a username and sets a
 password. Opening the link does not use it up. A failed attempt leaves it
 usable. Each account records who invited it.
+
+## Requests to join
+
+In the **Requests** mode the sign-in page offers **Ask to join**, which opens
+the request form at `/join`. The person picks a username and a password (at
+least 12 characters) and may write a message to the owners, up to 500
+characters of plain text. That makes a request, not an account: it cannot read
+music, appear in any list, receive recommendations, join groups or playlists,
+show up in a look back, or use API keys. Signing in with its password shows only
+"Your request is waiting for an owner to approve it", with buttons to sign out
+or to withdraw and delete the request.
+
+Requests wait at the top of **Accounts**, with the username, the message, when
+it was sent and how it came in. **Approve** makes an ordinary member, never an
+owner; the person can then sign in. **Decline** deletes the request and frees
+the username. A request nobody answers is deleted after 30 days. Owners see the
+number of waiting requests beside **Admin** in the Account menu and beside the
+**Accounts** tab on every page. Songstead sends no email, so check the badge.
+
+After approval the member's entry under **Accounts** says they joined by
+request, which owner approved them and when, with their original message.
+
+Two limits on the settings page, under **Limits on requests to join**, guard
+against floods, and apply at once:
+
+- **Requests that may wait at once**: 1 to 1,000, default 50. When this many
+  are waiting the form says requests are paused.
+- **Requests one visitor may send an hour**: 1 to 60, default 5, counted per
+  network (see `SONGSTEAD_TRUSTED_PROXIES` behind a proxy).
 
 ## Manage accounts and recovery
 
