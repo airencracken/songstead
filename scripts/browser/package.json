@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node admin.mjs && node music.mjs"
+    "test": "node admin.mjs && node music.mjs && node join.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
