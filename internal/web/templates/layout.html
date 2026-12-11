@@ -37,10 +37,10 @@
       <a href="/history" {{if .History}}aria-current="page"{{end}}>History</a>
       <a href="/search" {{if eq .View "search"}}aria-current="page"{{end}}>Search</a>
       <a class="button" href="/recommendations/new">Share music</a>
-      <details class="comfy-menu comfy-account"><summary>Account</summary><div class="comfy-menu-panel">
+      <details class="comfy-menu comfy-account"><summary>Account{{.JoinBadge}}</summary><div class="comfy-menu-panel">
         <a href="/account" {{if eq .View "account"}}aria-current="page"{{end}}>Your settings</a>
         <a href="/groups" {{if eq .View "groups"}}aria-current="page"{{end}}>Groups</a>
-        {{if eq .User.Role "owner"}}<a href="/admin/settings">Admin</a>{{else if .User.CanInvite}}<a href="/invites" {{if eq .View "invites"}}aria-current="page"{{end}}>Invitations</a>{{end}}
+        {{if eq .User.Role "owner"}}<a href="/admin/settings">Admin{{.JoinBadge}}</a>{{else if .User.CanInvite}}<a href="/invites" {{if eq .View "invites"}}aria-current="page"{{end}}>Invitations</a>{{end}}
         {{if sharedSignIn}}<a href="/auth/shared/manage" hx-boost="false">Community sign-in</a>{{end}}
         {{themePicker}}
         <hr><form action="/logout" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="link" type="submit">Sign out</button></form>
@@ -69,6 +69,7 @@
     {{if eq .View "accounts"}}{{template "accounts" .}}{{end}}
     {{if eq .View "invites"}}{{template "invites" .}}{{end}}
     {{if eq .View "join"}}{{template "join" .}}{{end}}
+    {{if eq .View "join-request"}}<div class="join-request" hx-boost="false">{{.JoinContent}}</div>{{end}}
     {{if eq .View "reset"}}{{template "reset" .}}{{end}}
     {{if eq .View "member-profile"}}{{template "member-profile" .}}{{end}}
     {{if eq .View "two-factor"}}<section class="panel"><h1>{{.Title}}</h1>{{.FactorContent}}</section>{{end}}

@@ -310,7 +310,7 @@ func serve(ctx context.Context, s *store.Store, addr, dataDir string) error {
 	server := &http.Server{Addr: addr, Handler: wizard.Wrap(a), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
 	workerCtx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		if wizard.Wait(workerCtx) == nil {
@@ -318,6 +318,7 @@ func serve(ctx context.Context, s *store.Store, addr, dataDir string) error {
 		}
 	}()
 	go func() { defer wg.Done(); metadataWorker(workerCtx, s) }()
+	go func() { defer wg.Done(); expireJoinRequests(workerCtx, a, time.Hour) }()
 	defer func() { cancel(); wg.Wait() }()
 	defer func() {
 		flush, stop := context.WithTimeout(context.Background(), 5*time.Second)
@@ -344,6 +345,24 @@ func serve(ctx context.Context, s *store.Store, addr, dataDir string) error {
 			return nil
 		}
 		return err
+	}
+}
+
+// expireJoinRequests deletes requests to join that nobody answered within
+// 30 days, at start and then every interval. Expired requests are already
+// left out of the queue and cannot be approved; this frees their usernames.
+func expireJoinRequests(ctx context.Context, a *web.App, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		if _, err := a.ExpireJoinRequests(ctx); err != nil && ctx.Err() == nil {
+			slog.Error("expire requests to join", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
 	}
 }
 

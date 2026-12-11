@@ -866,8 +866,8 @@
   {
     "name": "invitations keep one home for owners",
     "file": "internal/web/templates/layout.html",
-    "before": "<a href=\"/admin/settings\">Admin</a>{{else if .User.CanInvite}}",
-    "after": "<a href=\"/admin/settings\">Admin</a>{{end}}{{if or (eq .User.Role \"owner\") .User.CanInvite}}",
+    "before": "<a href=\"/admin/settings\">Admin{{.JoinBadge}}</a>{{else if .User.CanInvite}}",
+    "after": "<a href=\"/admin/settings\">Admin{{.JoinBadge}}</a>{{end}}{{if or (eq .User.Role \"owner\") .User.CanInvite}}",
     "package": "./internal/web",
     "run": "^TestNavigationGivesEachDestinationOneHome$"
   },
@@ -1234,8 +1234,8 @@
   {
     "name": "API keys of suspended members are not found",
     "file": "internal/store/apikeys.go",
-    "before": "WHERE k.prefix=? AND u.suspended=0`",
-    "after": "WHERE k.prefix=?`",
+    "before": "WHERE k.prefix=? AND u.suspended=0 AND u.join_nonce IS NULL`",
+    "after": "WHERE k.prefix=? AND u.join_nonce IS NULL`",
     "package": "./internal/store",
     "run": "^TestAPIKeysFollowTheirOwner$"
   },
@@ -1430,5 +1430,269 @@
     "after": "\tif false {\n\t\treturn\n\t}\n\tu, hash, err := a.store.Credentials(",
     "package": "./internal/web",
     "run": "^TestCreatingAKeyNeedsTheCurrentPassword$"
+  },
+  {
+    "name": "planted sessions of pending accounts are refused",
+    "file": "internal/store/store.go",
+    "before": "s.expires_at>? AND u.suspended=0 AND u.join_nonce IS NULL",
+    "after": "s.expires_at>? AND u.suspended=0",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "pending accounts never get a session",
+    "file": "internal/store/store.go",
+    "before": "WHERE id=? AND password_hash=? AND suspended=0 AND join_nonce IS NULL",
+    "after": "WHERE id=? AND password_hash=? AND suspended=0",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "a pending password gives only ErrPending",
+    "file": "internal/store/join.go",
+    "before": "\tif pending {\n\t\treturn User{ID: u.ID}, \"\", join.ErrPending",
+    "after": "\tif false && pending {\n\t\treturn User{ID: u.ID}, \"\", join.ErrPending",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "API keys of pending accounts are not found",
+    "file": "internal/store/apikeys.go",
+    "before": "WHERE k.prefix=? AND u.suspended=0 AND u.join_nonce IS NULL`",
+    "after": "WHERE k.prefix=? AND u.suspended=0`",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "pending accounts are not offered as recipients",
+    "file": "internal/store/store.go",
+    "before": "WHERE id!=? AND suspended=0 AND join_nonce IS NULL ORDER BY username",
+    "after": "WHERE id!=? AND suspended=0 ORDER BY username",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "pending accounts are not listed with members",
+    "file": "internal/store/administration.go",
+    "before": " WHERE u.join_nonce IS NULL ORDER BY u.username",
+    "after": " ORDER BY u.username",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "music cannot be sent to a pending account",
+    "file": "internal/store/inbox.go",
+    "before": "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND join_nonce IS NULL)\", recipient",
+    "after": "SELECT EXISTS(SELECT 1 FROM users WHERE id=?)\", recipient",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "owners cannot change a pending account",
+    "file": "internal/store/administration.go",
+    "before": "\"SELECT role,suspended FROM users WHERE id=? AND join_nonce IS NULL\"",
+    "after": "\"SELECT role,suspended FROM users WHERE id=?\"",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "a pending owner is not an owner",
+    "file": "internal/store/settings.go",
+    "before": "role='owner' AND suspended=0 AND join_nonce IS NULL)",
+    "after": "role='owner' AND suspended=0)",
+    "package": "./internal/store",
+    "run": "^TestPendingAccountsAreNotMembers$"
+  },
+  {
+    "name": "the cap on waiting requests holds",
+    "file": "internal/store/join.go",
+    "before": "if waiting >= limit {",
+    "after": "if waiting > limit {",
+    "package": "./internal/store",
+    "run": "^TestJoinStoreContract$"
+  },
+  {
+    "name": "a request cannot take a held username",
+    "file": "internal/store/join.go",
+    "before": "\tif taken {\n\t\treturn join.Request{}, join.ErrTaken",
+    "after": "\tif false && taken {\n\t\treturn join.Request{}, join.ErrTaken",
+    "package": "./internal/store",
+    "run": "^TestJoinStoreContract$"
+  },
+  {
+    "name": "approval needs the request's nonce",
+    "file": "internal/store/join.go",
+    "before": "WHERE id=? AND join_nonce=? AND join_requested_at>?",
+    "after": "WHERE id=? AND (join_nonce=? OR 1) AND join_requested_at>?",
+    "package": "./internal/store",
+    "run": "^TestJoinStoreContract$"
+  },
+  {
+    "name": "an expired request cannot be approved",
+    "file": "internal/store/join.go",
+    "before": "approver, unix(at), key.ID, key.Nonce, unix(since)))",
+    "after": "approver, unix(at), key.ID, key.Nonce, unix(since)-1))",
+    "package": "./internal/store",
+    "run": "^TestJoinExpiryBoundary$"
+  },
+  {
+    "name": "decline deletes only the pending account it names",
+    "file": "internal/store/join.go",
+    "before": "\"DELETE FROM users WHERE id=? AND join_nonce=?\"",
+    "after": "\"DELETE FROM users WHERE id=? AND ?<>''\"",
+    "package": "./internal/store",
+    "run": "^TestJoinStoreContract$"
+  },
+  {
+    "name": "expiry keeps live requests",
+    "file": "internal/store/join.go",
+    "before": "join_nonce IS NOT NULL AND join_requested_at<=?\"",
+    "after": "join_nonce IS NOT NULL AND join_requested_at<=?+1\"",
+    "package": "./internal/store",
+    "run": "^TestJoinExpiryBoundary$"
+  },
+  {
+    "name": "saving settings keeps the join limits",
+    "file": "internal/store/settings.go",
+    "before": "saved.JoinWaiting, saved.JoinPerHour = current.JoinWaiting, current.JoinPerHour",
+    "after": "_ = current",
+    "package": "./internal/store",
+    "run": "^TestJoinSettingsModesAndLimits$"
+  },
+  {
+    "name": "settings accept the requests mode",
+    "file": "internal/store/settings.go",
+    "before": "v.JoinMode != \"requests\" && ",
+    "after": "",
+    "package": "./internal/store",
+    "run": "^TestJoinSettingsModesAndLimits$"
+  },
+  {
+    "name": "stored join limits stay within their bounds",
+    "file": "internal/store/settings.go",
+    "before": "\tif !validJoinLimits(v) {",
+    "after": "\tif false && !validJoinLimits(v) {",
+    "package": "./internal/store",
+    "run": "^TestJoinSettingsModesAndLimits$"
+  },
+  {
+    "name": "the stored requests mode accepts requests",
+    "file": "internal/store/join.go",
+    "before": "\tcase \"requests\":\n\t\treturn join.ModeRequests",
+    "after": "\tcase \"requests-off\":\n\t\treturn join.ModeRequests",
+    "package": "./internal/store",
+    "run": "^TestJoinSettingsModesAndLimits$"
+  },
+  {
+    "name": "only owners change the join limits",
+    "file": "internal/store/join.go",
+    "before": "\tif err := requireOwner(ctx, tx, actor); err != nil {\n\t\treturn err\n\t}\n\tsettings, err := readSettings(",
+    "after": "\tsettings, err := readSettings(",
+    "package": "./internal/store",
+    "run": "^TestJoinSettingsModesAndLimits$"
+  },
+  {
+    "name": "snapshots refuse forged requests to join",
+    "file": "internal/store/snapshot.go",
+    "before": "(role<>'member' OR join_requested_at IS NULL OR join_approved_at IS NOT NULL)",
+    "after": "(0)",
+    "package": "./internal/store",
+    "run": "^TestJoinSnapshotValidation$"
+  },
+  {
+    "name": "the migration makes a ticket key",
+    "file": "internal/store/store.go",
+    "before": "if err := makeJoinTicketKey(tx); err != nil {",
+    "after": "if err := error(nil); err != nil {",
+    "package": "./internal/store",
+    "run": "^TestJoinMigrationFreshAndUpgrade$"
+  },
+  {
+    "name": "invitation links never open the request form",
+    "file": "internal/web/join.go",
+    "before": "return !r.URL.Query().Has(\"invite\")",
+    "after": "return true",
+    "package": "./internal/web",
+    "run": "^TestJoinModesAndInvitations$"
+  },
+  {
+    "name": "posted invitations skip approval",
+    "file": "internal/web/join.go",
+    "before": "return r.PostForm.Get(\"invite\") == \"\"",
+    "after": "return true",
+    "package": "./internal/web",
+    "run": "^TestJoinModesAndInvitations$"
+  },
+  {
+    "name": "the request form opens only in the requests mode",
+    "file": "internal/web/join.go",
+    "before": "r.URL.Path != joinPrefix || !mode.AcceptsRequests()",
+    "after": "r.URL.Path != joinPrefix",
+    "package": "./internal/web",
+    "run": "^TestJoinModesAndInvitations$"
+  },
+  {
+    "name": "member routes send pending accounts to the waiting page",
+    "file": "internal/web/join.go",
+    "before": "\tif a.joinPages.RedirectPending(w, r) {",
+    "after": "\tif false && a.joinPages.RedirectPending(w, r) {",
+    "package": "./internal/web",
+    "run": "^TestPendingAccountRefusedEverywhere$"
+  },
+  {
+    "name": "signing in a pending account shows the waiting page",
+    "file": "internal/web/web.go",
+    "before": "if errors.Is(err, join.ErrPending) && a.joinPages.SignedIn(w, r, u.ID) == nil {",
+    "after": "if false && errors.Is(err, join.ErrPending) && a.joinPages.SignedIn(w, r, u.ID) == nil {",
+    "package": "./internal/web",
+    "run": "^TestPendingAccountRefusedEverywhere$"
+  },
+  {
+    "name": "the request form posts past the member CSRF check",
+    "file": "internal/web/web.go",
+    "before": "\t\t\tif isJoinPages(r, mode) {\n",
+    "after": "\t\t\tif false && isJoinPages(r, mode) {\n",
+    "package": "./internal/web",
+    "run": "^TestJoinRequestsThroughTheBrowser$"
+  },
+  {
+    "name": "only owners see the request badge",
+    "file": "internal/web/join.go",
+    "before": "if u == nil || u.Role != \"owner\" {",
+    "after": "if u == nil {",
+    "package": "./internal/web",
+    "run": "^TestJoinRequestsThroughTheBrowser$"
+  },
+  {
+    "name": "only owners decide requests",
+    "file": "internal/web/admin.go",
+    "before": "\"POST /admin/requests\", a.owner(a.decideJoin)",
+    "after": "\"POST /admin/requests\", a.signedIn(a.decideJoin)",
+    "package": "./internal/web",
+    "run": "^TestJoinRouteTable$"
+  },
+  {
+    "name": "opening the queue deletes expired requests",
+    "file": "internal/web/join.go",
+    "before": "\tif _, err := a.joinRequests.Expire(ctx); err != nil {",
+    "after": "\tif _, err := 0, error(nil); err != nil {",
+    "package": "./internal/web",
+    "run": "^TestJoinRequestsExpire$"
+  },
+  {
+    "name": "owners see how a member joined",
+    "file": "internal/web/templates/admin.html",
+    "before": "{{index $.JoinRecords .ID}}",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestJoinRequestsThroughTheBrowser$"
+  },
+  {
+    "name": "request pages submit without htmx",
+    "file": "internal/web/templates/layout.html",
+    "before": "<div class=\"join-request\" hx-boost=\"false\">",
+    "after": "<div class=\"join-request\">",
+    "package": "./internal/web",
+    "run": "^TestJoinRequestsThroughTheBrowser$"
   }
 ]

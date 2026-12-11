@@ -5,5 +5,5 @@
     <label>Username<input name="username" value="{{.Username}}" autocomplete="username" required maxlength="24"></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label>
     <button class="button primary" type="submit">Sign in</button>
-  </form><p class="muted">{{if eq .Settings.JoinMode "open"}}<a href="/join">Create an account</a>.{{else if eq .Settings.JoinMode "invite"}}Ask a member who can invite for an invitation link.{{else}}New accounts are currently closed.{{end}} Ask an owner for a recovery link if you need help signing in. <a href="/about">Contact &amp; house rules</a>.</p></div>
+  </form><p class="muted">{{if eq .Settings.JoinMode "open"}}<a href="/join">Create an account</a>.{{else if eq .Settings.JoinMode "requests"}}New here? <a href="/join">Ask to join</a>, or use an invitation link.{{else if eq .Settings.JoinMode "invite"}}Ask a member who can invite for an invitation link.{{else}}New accounts are currently closed.{{end}} Ask an owner for a recovery link if you need help signing in. <a href="/about">Contact &amp; house rules</a>.</p></div>
 </section>{{end}}

@@ -16,6 +16,7 @@ import (
 	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/brandimage"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/navigation"
 	"github.com/airencracken/comfylib/password"
 	"github.com/airencracken/comfylib/problem"
@@ -41,7 +42,6 @@ import (
 	"github.com/airencracken/songstead/internal/apikeys"
 	"github.com/airencracken/songstead/internal/media"
 	"github.com/airencracken/songstead/internal/store"
-	"golang.org/x/crypto/bcrypt"
 )
 
 //go:embed templates/*.html static/*
@@ -64,7 +64,6 @@ type App struct {
 	config       Config
 	templates    *displaytime.Templates
 	handler      http.Handler
-	dummyHash    []byte
 	previewFetch func(context.Context, string) (media.Metadata, error)
 	logins       *ratelimit.Window
 	previews     *ratelimit.Window
@@ -72,6 +71,8 @@ type App struct {
 	api          *apiscope.Router
 	monitor      *analytics.Monitor
 	problems     problem.Writer
+	joinRequests *join.Requests
+	joinPages    *join.Pages
 }
 type requestState struct {
 	User          *store.User
@@ -88,6 +89,13 @@ type bundle struct {
 	Items   []recommendationCard
 }
 type page struct {
+	// JoinBadge sits beside an owner's Admin link; JoinQueue, JoinRecords
+	// and JoinLimits are the owners' pieces of requests to join, and
+	// JoinContent is comfylib's request form or waiting page.
+	JoinBadge, JoinQueue, JoinLimits, JoinContent template.HTML
+	JoinRecords                                   map[int64]template.HTML
+	JoinLimitsError                               string
+
 	APIKeys      []store.APIKey
 	APIScopes    []apiscope.Scope
 	APIKeySecret string
@@ -210,17 +218,16 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	dummy, err := bcrypt.GenerateFromPassword([]byte("a-dummy-password-never-used"), bcrypt.DefaultCost)
-	if err != nil {
-		return nil, err
-	}
 	bound, err := displaytime.NewTemplates(tmpl, nil)
 	if err != nil {
 		return nil, err
 	}
-	a := &App{store: s, config: cfg, templates: bound, dummyHash: dummy, logins: ratelimit.NewWindow(ratelimit.WindowConfig{Attempts: 20, Interval: 15 * time.Minute, Capacity: 10000}), previews: ratelimit.NewWindow(ratelimit.WindowConfig{Attempts: 6, Interval: time.Minute, Capacity: 10000})}
+	a := &App{store: s, config: cfg, templates: bound, logins: ratelimit.NewWindow(ratelimit.WindowConfig{Attempts: 20, Interval: 15 * time.Minute, Capacity: 10000}), previews: ratelimit.NewWindow(ratelimit.WindowConfig{Attempts: 6, Interval: time.Minute, Capacity: 10000})}
 	a.problems = problem.Writer{Layout: a.problemLayout}
 	a.now = time.Now
+	if err := a.setupJoin(context.Background()); err != nil {
+		return nil, err
+	}
 	mux := http.NewServeMux()
 	static, err := fs.Sub(assets, "static")
 	if err != nil {
@@ -412,6 +419,11 @@ func (a *App) middleware(next http.Handler) http.Handler {
 			a.cookie(w, r, "csrf", st.CSRF, 86400)
 		}
 		r = r.WithContext(contextWithState(r.Context(), st))
+		mode := settings.SignupMode()
+		if (r.Method == http.MethodGet || r.Method == http.MethodHead) && isJoinPages(r, mode) {
+			a.joinPages.ServeHTTP(w, r)
+			return
+		}
 		if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" && r.Method != "TRACE" {
 			limit := int64(16384)
 			multipart := (r.URL.Path == "/admin/settings/images" || r.URL.Path == "/account/picture") && strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data")
@@ -450,6 +462,12 @@ func (a *App) middleware(next http.Handler) http.Handler {
 					return
 				}
 			}
+			if isJoinPages(r, mode) {
+				// comfylib's request form and waiting page check their own
+				// CSRF token: they have no member session to derive one from.
+				a.joinPages.ServeHTTP(w, r)
+				return
+			}
 			provided := r.PostForm.Get("csrf")
 			if header := r.Header.Get("X-CSRF-Token"); header != "" {
 				provided = header
@@ -466,7 +484,7 @@ func (a *App) middleware(next http.Handler) http.Handler {
 func (a *App) signedIn(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if state(r).User == nil {
-			http.Redirect(w, r, "/login", 303)
+			a.redirectSignedOut(w, r)
 			return
 		}
 		next(w, r)
@@ -497,6 +515,10 @@ func (a *App) renderPage(w http.ResponseWriter, r *http.Request, status int, p p
 	p.Settings = st.Settings
 	if p.SettingsDraft != nil {
 		p.Settings = *p.SettingsDraft
+	}
+	p.JoinBadge = a.joinBadge(r)
+	if p.View == "settings" && st.User != nil && st.User.Role == "owner" {
+		p.JoinLimits = a.joinLimitsForm(r, st.Settings, p.JoinLimitsError)
 	}
 	p.Version = a.config.Version
 	base := p.Settings.BaseURL
@@ -581,16 +603,17 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, secret := strings.TrimSpace(r.PostForm.Get("username")), r.PostForm.Get("password")
-	u, hash, err := a.store.Credentials(r.Context(), name)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	u, hash, err := a.store.Authenticate(r.Context(), name, secret)
+	// A pending account proved its password: it sees the waiting page on a
+	// ticket and never gets a member session.
+	if errors.Is(err, join.ErrPending) && a.joinPages.SignedIn(w, r, u.ID) == nil {
+		return
+	}
+	if err != nil && !errors.Is(err, store.ErrCredentials) && !errors.Is(err, join.ErrPending) {
 		a.fail(w, r, err)
 		return
 	}
-	if errors.Is(err, sql.ErrNoRows) {
-		hash = string(a.dummyHash)
-	}
-	check := bcrypt.CompareHashAndPassword([]byte(hash), []byte(secret))
-	if err != nil || check != nil || u.Suspended || !password.Fits(secret) {
+	if err != nil {
 		a.security(r, analytics.RecordFailedSignIn)
 		a.render(w, r, 422, page{View: "login", Title: "Welcome back", Username: name, LoginNext: loginNext(r), Error: "That username and password did not match."})
 		return

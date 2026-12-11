@@ -6,10 +6,13 @@ import (
 	"errors"
 	"github.com/airencracken/comfylib/analytics"
 	"github.com/airencracken/comfylib/brandimage"
+	"github.com/airencracken/comfylib/displaytime"
 	"github.com/airencracken/comfylib/invitation"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/ui"
 	"github.com/airencracken/songstead/internal/store"
 	"golang.org/x/crypto/bcrypt"
+	"html/template"
 	"io"
 	"net/http"
 	"net/url"
@@ -30,6 +33,8 @@ func (a *App) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /admin/users/{id}", a.owner(a.changeAccount))
 	mux.HandleFunc("POST /admin/users/{id}/reset", a.owner(a.createReset))
 	mux.HandleFunc("POST /admin/users/{id}/reset/cancel", a.owner(a.cancelReset))
+	mux.HandleFunc("POST /admin/requests", a.owner(a.decideJoin))
+	mux.HandleFunc("POST /admin/requests/limits", a.owner(a.saveJoinLimits))
 	for _, base := range []string{"/invites", "/admin/invites"} {
 		mux.HandleFunc("GET "+base, a.inviter(a.invites))
 		mux.HandleFunc("POST "+base, a.inviter(a.createInvite))
@@ -106,12 +111,36 @@ func (a *App) resetSettings(w http.ResponseWriter, r *http.Request) {
 }
 func (a *App) accounts(w http.ResponseWriter, r *http.Request) { a.showAccounts(w, r, 200, "") }
 func (a *App) showAccounts(w http.ResponseWriter, r *http.Request, status int, secret string) {
+	a.renderAccounts(w, r, status, page{SecretURL: secret})
+}
+
+// showAccountsWith shows the accounts page with a notice or an error.
+func (a *App) showAccountsWith(w http.ResponseWriter, r *http.Request, status int, notice, problem string) {
+	a.renderAccounts(w, r, status, page{Notice: notice, Error: problem})
+}
+
+// renderAccounts shows every member, how each joined, and the owners'
+// queue of requests to join.
+func (a *App) renderAccounts(w http.ResponseWriter, r *http.Request, status int, p page) {
 	users, err := a.store.Accounts(r.Context())
 	if err != nil {
 		a.fail(w, r, err)
 		return
 	}
-	a.render(w, r, status, page{View: "accounts", Title: "Accounts", Users: users, SecretURL: secret})
+	queue, err := a.joinQueue(r, "")
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	times := displaytime.New(preferredTimezone(r))
+	records := map[int64]template.HTML{}
+	for _, u := range users {
+		if html := (join.Record{Request: u.Joined, Approver: u.JoinApprover, Times: times}).HTML(); html != "" {
+			records[u.ID] = html
+		}
+	}
+	p.View, p.Title, p.Users, p.JoinQueue, p.JoinRecords = "accounts", "Accounts", users, queue, records
+	a.render(w, r, status, p)
 }
 func targetID(r *http.Request) (int64, error) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
@@ -126,12 +155,7 @@ func (a *App) changeAccount(w http.ResponseWriter, r *http.Request) {
 		err = a.store.ChangeAccount(r.Context(), state(r).User.ID, id, r.PostForm.Get("action"), r.PostForm.Get("value"))
 	}
 	if errors.Is(err, store.ErrInvalid) {
-		users, loadErr := a.store.Accounts(r.Context())
-		if loadErr != nil {
-			a.fail(w, r, loadErr)
-			return
-		}
-		a.render(w, r, 422, page{View: "accounts", Title: "Accounts", Users: users, Error: "Choose a valid change. At least one active owner must remain."})
+		a.showAccountsWith(w, r, 422, "", "Choose a valid change. At least one active owner must remain.")
 		return
 	}
 	if err != nil {

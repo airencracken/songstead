@@ -25,6 +25,8 @@ type browser struct {
 	a       *App
 	cookies map[string]*http.Cookie
 	csrf    string
+	// addr is the client address; blank means 192.0.2.1.
+	addr string
 }
 
 func fixture(t *testing.T) (*App, []int64) {
@@ -63,6 +65,9 @@ func (b *browser) request(method, path string, values url.Values) *httptest.Resp
 	}
 	r := httptest.NewRequest(method, path, strings.NewReader(values.Encode()))
 	r.RemoteAddr = "192.0.2.1:1234"
+	if b.addr != "" {
+		r.RemoteAddr = b.addr
+	}
 	if method == "POST" {
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
