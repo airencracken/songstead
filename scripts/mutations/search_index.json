@@ -5,7 +5,7 @@
     "before": "AFTER UPDATE ON recommendation_labels",
     "after": "AFTER DELETE ON recommendation_labels",
     "package": "./internal/store",
-    "run": "TestSearchIndexTracksMutationsAndRollback"
+    "run": "^TestSearchIndexTracksMutationsAndRollback$"
   },
   {
     "name": "search snapshots require complete index",
@@ -13,6 +13,6 @@
     "before": "if triggers != 7",
     "after": "if triggers < 0",
     "package": "./internal/store",
-    "run": "TestSearchIndexMigrationFailureAtomicityAndSnapshotValidation"
+    "run": "^TestSearchIndexMigrationFailureAtomicityAndSnapshotValidation$"
   }
 ]

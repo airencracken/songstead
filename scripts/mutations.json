@@ -125,7 +125,7 @@
     "before": "const visible = `((r.group_id IS NULL AND (r.sender_id=? OR EXISTS(SELECT 1 FROM users v WHERE v.id=? AND (r.visibility='members' OR d.user_id=v.id)))) OR (r.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=r.group_id AND gm.user_id=?)))`",
     "after": "const visible = `(? >= 0 OR ? >= 0 OR ? >= 0)`",
     "package": "./internal/store",
-    "run": "^(TestPermissions|TestArtworkPermissionsRetryAndAtomicity)$"
+    "run": "^TestPermissions$"
   },
   {
     "name": "independent listening state",
@@ -730,7 +730,7 @@
   {
     "file": "internal/store/inbox.go",
     "package": "./internal/store",
-    "run": "^(TestPostingMarksAuthorListened|TestPostingListeningProperties)$",
+    "run": "^TestPostingMarksAuthorListened$",
     "name": "posting counts as listened",
     "before": "listening := \"listened\"",
     "after": "listening := \"unheard\""
@@ -738,7 +738,7 @@
   {
     "file": "internal/store/inbox.go",
     "package": "./internal/store",
-    "run": "^(TestPostingMarksAuthorListened|TestPostingListeningProperties)$",
+    "run": "^TestPostingMarksAuthorListened$",
     "name": "posting updates only the author",
     "before": "updated_at=excluded.updated_at`, mid, sender, listening, time.Now().Unix()",
     "after": "updated_at=excluded.updated_at`, mid, recipient, listening, time.Now().Unix()"
@@ -746,7 +746,7 @@
   {
     "file": "internal/store/inbox.go",
     "package": "./internal/store",
-    "run": "^(TestPostingMarksAuthorListened|TestPostingListeningProperties)$",
+    "run": "^TestPostingListeningProperties$",
     "name": "reposting updates existing listening state",
     "before": "ON CONFLICT(media_id,user_id) DO UPDATE SET\n listening=CASE WHEN excluded.listening='saved' AND music_states.listening IN ('listened','revisit') THEN 'revisit' ELSE excluded.listening END,\n updated_at=excluded.updated_at",
     "after": "ON CONFLICT(media_id,user_id) DO NOTHING"
