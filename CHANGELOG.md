@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.25.0
+
+Jump straight to your queue, playlists, monthly look back or the music
+recommendation form from another connected app. Search for a song from
+the same place you search discussions or posts.
+
+Press Ctrl K or Command K to open **Jump to**. With connected apps, type
+`@` to browse shortcuts or enter a search and choose its destination.
+Typing stays local. Only the app you choose receives the search.
+
+This release uses Comfylib 0.19.0. Back up the data directory before upgrading.
+
 ## 0.24.0
 
 - **Requests to join.** "Who can join?" has a new mode, Requests: anyone can
