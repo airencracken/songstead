@@ -27,7 +27,7 @@ func TestSharingParametersDoNotChangeIdentity(t *testing.T) {
 	for _, tc := range []struct{ a, b string }{
 		{"https://music.apple.com/us/album/name/123?i=1", "https://music.apple.com/us/album/name/123?i=2"},
 		{"https://soundcloud.com/artist/one?si=x", "https://soundcloud.com/artist/two?si=x"},
-		// Unrecognised sites keep their whole query: Songstead cannot know what it selects.
+		// Unrecognized sites keep their whole query: Songstead cannot know what it selects.
 		{"https://music.example/song?si=1", "https://music.example/song?si=2"},
 		{"https://music.example/song?utm_source=a", "https://music.example/song"},
 		{"https://soundcloud.com.example/artist/track?si=1", "https://soundcloud.com.example/artist/track"},
@@ -41,7 +41,7 @@ func TestSharingParametersDoNotChangeIdentity(t *testing.T) {
 }
 
 // Property: adding any mix of sharing parameters, in any order, to a
-// recognised link never changes its identity, and the identity never keeps one.
+// recognized link never changes its identity, and the identity never keeps one.
 func TestSharingParametersProperty(t *testing.T) {
 	rng := rand.New(rand.NewPCG(7, 11))
 	names := make([]string, 0, len(sharingParameters)+2)

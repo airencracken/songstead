@@ -34,7 +34,7 @@ func (a *App) createAPIKey(w http.ResponseWriter, r *http.Request) {
 	problem := ""
 	switch {
 	case label == "":
-		problem = "Name the key so you can recognise it later."
+		problem = "Name the key so you can recognize it later."
 	case len(names) == 0:
 		problem = "Choose what the key may do. A key can do nothing until you choose."
 	}

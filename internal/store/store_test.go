@@ -316,7 +316,7 @@ func TestMetadataRetriesAreBoundedAndCancelled(t *testing.T) {
 	cancelCtx, cancel := context.WithCancel(ctx)
 	if err := s.Metadata(cancelCtx, func(context.Context, string) (media.Metadata, error) {
 		cancel()
-		return media.Metadata{}, errors.New("cancelled")
+		return media.Metadata{}, errors.New("canceled")
 	}); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}

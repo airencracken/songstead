@@ -28,7 +28,7 @@ var alternateServiceNames = map[string]string{
 
 // Service names the music service of a link: a short key ("youtube",
 // "spotify", ... or "other") and a name to show ("YouTube", or the host name
-// of a service Songstead does not recognise). Invalid links give "" and "".
+// of a service Songstead does not recognize). Invalid links give "" and "".
 func Service(raw string) (key, name string) {
 	parsed, err := media.Parse(raw)
 	if err != nil {

@@ -52,7 +52,7 @@ func Identity(raw string) (string, string, error) {
 }
 
 // sharingParameters are added by the share buttons of the music services
-// Songstead recognises. They identify the person or campaign that shared a
+// Songstead recognizes. They identify the person or campaign that shared a
 // link, not the music, so two shares of one SoundCloud track or Spotify
 // playlist would otherwise become separate songs with separate likes,
 // listening states and conversations.
@@ -64,7 +64,7 @@ var sharingParameters = map[string]bool{
 	"ls": true, "uo": true, "app": true, "at": true, "ct": true, // Apple Music
 }
 
-// stripSharing removes sharing and tracking parameters from a recognised
+// stripSharing removes sharing and tracking parameters from a recognized
 // service's link, keeps every other parameter in a stable order, and folds
 // SoundCloud's mobile and www hosts into one. Parameters that select music,
 // such as Apple Music's i=, are kept.

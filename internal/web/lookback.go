@@ -14,7 +14,7 @@ import (
 	"github.com/airencracken/songstead/internal/store"
 )
 
-// lookBackMonth describes the month on screen and its neighbours. Values use
+// lookBackMonth describes the month on screen and its neighbors. Values use
 // the YYYY-MM form of the month query parameter.
 type lookBackMonth struct {
 	Value, Label, Name          string
@@ -60,7 +60,7 @@ func monthStart(now time.Time, loc *time.Location) time.Time {
 }
 
 // nextMonth returns the first instant of the month after start. time.Date
-// normalises the month and any daylight saving gap at midnight.
+// normalizes the month and any daylight saving gap at midnight.
 func nextMonth(start time.Time) time.Time {
 	return time.Date(start.Year(), start.Month()+1, 1, 0, 0, 0, 0, start.Location())
 }

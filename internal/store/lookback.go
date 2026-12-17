@@ -24,7 +24,7 @@ type LookBackQuery struct {
 	Offset             int
 }
 
-// LookBack summarises recommendations friends made in a month that the
+// LookBack summarizes recommendations friends made in a month that the
 // viewer can see. Only the viewer's own listening state and likes shape
 // Kept; nobody else's private state is read.
 type LookBack struct {

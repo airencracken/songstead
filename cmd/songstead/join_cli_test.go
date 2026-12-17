@@ -64,7 +64,7 @@ func TestExpireJoinRequestsRunsAtStartAndStops(t *testing.T) {
 	}
 }
 
-// list-users shows waiting requests in their own labelled section, after
+// list-users shows waiting requests in their own labeled section, after
 // the accounts and never among them, with messages quoted so a stranger's
 // text cannot drive the terminal.
 func TestListUsersShowsRequestsApart(t *testing.T) {

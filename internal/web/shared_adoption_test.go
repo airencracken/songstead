@@ -60,7 +60,7 @@ func TestOneTimeLinksGetCopyButtons(t *testing.T) {
 	for name, body := range map[string]string{"invitation": w.Body.String(), "recovery": reset.Body.String()} {
 		match := copyInput.FindStringSubmatch(body)
 		if match == nil || !strings.Contains(body, `<label for="`+match[1]+`">`) {
-			t.Fatalf("%s link lacks a labelled copy input", name)
+			t.Fatalf("%s link lacks a labeled copy input", name)
 		}
 	}
 }

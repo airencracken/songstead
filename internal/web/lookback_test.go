@@ -57,7 +57,7 @@ func TestLookBackRouteContract(t *testing.T) {
 		}
 	}
 	if strings.Count(body, "<h1>") != 1 || !strings.Contains(body, `for="look-back-month"`) {
-		t.Error("page needs one heading and a labelled picker")
+		t.Error("page needs one heading and a labeled picker")
 	}
 	seen := map[string]bool{}
 	for _, m := range regexp.MustCompile(`\bid="([^"]+)"`).FindAllStringSubmatch(body, -1) {
