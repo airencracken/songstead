@@ -26,10 +26,11 @@
 <body hx-boost="true" hx-history="false">
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="/shelf"><img src="{{if .Settings.Mascot}}/branding/mascot{{else}}/static/jukebox.png{{end}}" alt="" width="42" height="42">{{.Settings.Name}}</a>
+    <a class="brand" href="/shelf"><img src="{{if .Settings.Mascot}}/branding/mascot{{else}}/static/jukebox.png{{end}}" alt="" width="42" height="42"><span>{{.Settings.Name}}</span></a>
     <nav aria-label="Main navigation">
       {{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a data-comfy-target="{{.ID}}" href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
       {{if .User}}
+      <div class="comfy-nav-links">
       <a href="/shelf" {{if and (eq .View "list") (not .History) (not .Recent)}}aria-current="page"{{end}}>Shelf</a>
       <a href="/queue" {{if eq .View "queue"}}aria-current="page"{{end}}>Listening queue</a>
       <a href="/playlists" {{if or (eq .View "playlists") (eq .View "playlist")}}aria-current="page"{{end}}>Playlists</a>
@@ -37,6 +38,7 @@
       <a href="/history" {{if .History}}aria-current="page"{{end}}>History</a>
       <a href="/search" {{if eq .View "search"}}aria-current="page"{{end}}>Search</a>
       <a class="button" href="/recommendations/new">Share music</a>
+      </div>
       <button type="button" hidden data-comfy-jump="/search" data-jump-search="Search music" data-jump-limit="200">Jump to</button>
       <details class="comfy-menu comfy-account"><summary>Account{{.JoinBadge}}</summary><div class="comfy-menu-panel">
         <a href="/account" {{if eq .View "account"}}aria-current="page"{{end}}>Your settings</a>

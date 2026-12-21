@@ -1,8 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.26.0
 
 Song cards are shorter and put your friend's note right under the song.
+
+On a phone, the header is one row with the name, **Jump to** and **Account**
+over a second row of links you swipe. It used to take up to a third of the
+screen. Wide screens look the same.
+
+`make demo` starts with an owner account again instead of the setup page, and
+builds use Go's usual cache directory rather than `/tmp`.
+
+This release uses Comfylib 0.20.0. Back up the data directory before upgrading.
+The database schema is unchanged.
 
 ## 0.25.0
 

@@ -1,7 +1,5 @@
 .DEFAULT_GOAL := help
 VERSION ?= $(shell cat VERSION)
-GOCACHE ?= /tmp/songstead-go-cache
-export GOCACHE
 
 .PHONY: help build test test-race test-js test-mutations test-mutation-shard test-sandbox test-cli test-browser test-scale check check-base demo
 help:
