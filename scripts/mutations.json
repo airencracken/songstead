@@ -1726,5 +1726,13 @@
     "after": "%s\\t%s\\t%s\\n\", r.ID",
     "package": "./cmd/songstead",
     "run": "^TestListUsersShowsRequestsApart$"
+  },
+  {
+    "name": "a song card shows its note",
+    "file": "internal/web/templates/list.html",
+    "before": "{{if .Note}}<blockquote",
+    "after": "{{if not .Note}}<blockquote",
+    "package": "./internal/web",
+    "run": "^TestSongCardReadsNoteFirst$"
   }
 ]

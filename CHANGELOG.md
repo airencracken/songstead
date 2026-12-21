@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Song cards are shorter and put your friend's note right under the song.
+
 ## 0.25.0
 
 Jump straight to your queue, playlists, monthly look back or the music

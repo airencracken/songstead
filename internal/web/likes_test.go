@@ -199,3 +199,25 @@ func TestGroupedSongPaginationCountsSongsAndPreservesFilters(t *testing.T) {
 		t.Fatal("older page lost duplicate recommendations", w.Code, w.Body.String())
 	}
 }
+
+// A card reads as a gift: the song, the note that came with it, then what to
+// do with it, then where it came from.
+func TestSongCardReadsNoteFirst(t *testing.T) {
+	t.Parallel()
+	a, users := fixture(t)
+	viewer := login(t, a, "bobby")
+	if _, err := a.store.ShareMusic(t.Context(), users[0], "https://music.example/a", "Play it loud & twice", "track", "Song", "Artist"); err != nil {
+		t.Fatal(err)
+	}
+	for _, layout := range []string{"chips", "tiles"} {
+		body := viewer.request("GET", "/recent?layout="+layout, nil).Body.String()
+		last := -1
+		for _, part := range []string{"data-music-artist", "Play it loud &amp; twice", `class="song-actions"`, "Open music link", ">Like song</button>", "From alice"} {
+			at := strings.Index(body, part)
+			if at <= last || strings.Count(body, part) != 1 {
+				t.Fatalf("%s: %q is out of place, missing or repeated", layout, part)
+			}
+			last = at
+		}
+	}
+}
