@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/airencracken/comfylib/apiscope"
+	"github.com/airencracken/comfylib/token"
 	"github.com/airencracken/songstead/internal/apikeys"
 )
 
@@ -90,6 +91,21 @@ func (s *Store) APIKeys(ctx context.Context, user int64) ([]APIKey, error) {
 func (s *Store) RevokeAPIKey(ctx context.Context, user, id int64) error {
 	result, err := s.db.ExecContext(ctx, `DELETE FROM api_keys WHERE id=? AND user_id=?`, id, user)
 	return mutationResult(result, err)
+}
+
+// CredentialStamp returns a value that changes with the member's password, and
+// so whenever a reset revokes their keys. It is a digest, never the stored hash,
+// and is empty when there is no such member.
+func (s *Store) CredentialStamp(ctx context.Context, user int64) (string, error) {
+	var hash string
+	err := s.db.QueryRowContext(ctx, `SELECT password_hash FROM users WHERE id=?`, user).Scan(&hash)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return token.Hash(hash), nil
 }
 
 // EndAPIKey deletes the key with this prefix and this digest of the whole key,

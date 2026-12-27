@@ -35,6 +35,7 @@ func (a *App) newConnect() (*connect.Provider, error) {
 		Prompt:    a.connectPrompt,
 		Confirm:   a.confirmConnect,
 		Mint:      a.mintConnectKey,
+		Stamp:     a.store.CredentialStamp,
 		End: func(ctx context.Context, key string) error {
 			prefix, ok := apikeys.Split(key)
 			if !ok {
@@ -51,17 +52,6 @@ func (a *App) newConnect() (*connect.Provider, error) {
 		},
 		Log: slog.Default(),
 	})
-}
-
-// serveConnect hands a request to the provider. A sign-in form sent by htmx
-// follows its redirect here in the background, so htmx is told to load the
-// approval page as a page of its own, under its own Content-Security-Policy.
-func (a *App) serveConnect(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodGet && r.URL.Path == connect.Path && r.Header.Get("HX-Request") == "true" {
-		w.Header().Set("HX-Redirect", r.URL.RequestURI())
-		return
-	}
-	a.connect.ServeHTTP(w, r)
 }
 
 func (a *App) connectPrompt(r *http.Request, m connect.Member) (connect.Prompt, error) {

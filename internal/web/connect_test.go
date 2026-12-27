@@ -45,6 +45,12 @@ func TestConnectContract(t *testing.T) {
 	connecttest.Check(t, connecttest.App{
 		ID: "songstead", URL: server.URL, Member: &http.Client{Jar: jar},
 		Username: "alice", Password: memberPassword, ReadPath: "/api/v1/queue", SignIn: "/login",
+		ChangePassword: func(t *testing.T) {
+			// As songstead set-password does, outside the running server.
+			if err := a.store.SetPassword(t.Context(), "alice", "a-new-test-password"); err != nil {
+				t.Fatal(err)
+			}
+		},
 	})
 	if keys, err := a.store.APIKeys(t.Context(), ids[0]); err != nil || len(keys) != 0 {
 		t.Fatal("the checks left keys", keys, err)

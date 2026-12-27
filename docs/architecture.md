@@ -61,7 +61,8 @@ Approving follows the rules of the API keys form: the same password check, the
 same limits and the same kind of key. The approval page checks its own form
 token and sets its own Content-Security-Policy; `/connect/token` and
 `/connect/end` are called by Overlook's server and use no session. A sign-in
-that began at an approval page returns to it.
+that began at an approval page returns to it. Changing or resetting the
+password ends an approval that has not become a key yet.
 
 ## Comments and timestamps
 

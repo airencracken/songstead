@@ -1832,11 +1832,11 @@
     "run": "^TestSignInReturnsToTheApprovalPage$"
   },
   {
-    "name": "the approval page loads as its own page",
-    "file": "internal/web/connect.go",
-    "before": "r.Header.Get(\"HX-Request\") == \"true\"",
-    "after": "r.Header.Get(\"HX-Request\") == \"never\"",
+    "name": "a password reset ends a waiting approval",
+    "file": "internal/store/apikeys.go",
+    "before": "return token.Hash(hash), nil",
+    "after": "return token.Hash(\"constant\"), nil",
     "package": "./internal/web",
-    "run": "^TestApprovalPageLoadsAsItsOwnPage$"
+    "run": "^TestConnectContract$"
   }
 ]

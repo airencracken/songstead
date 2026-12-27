@@ -198,6 +198,37 @@ func TestCreateAPIKeyRefusesInactiveAccounts(t *testing.T) {
 	}
 }
 
+func TestCredentialStampFollowsThePassword(t *testing.T) {
+	t.Parallel()
+	s, u := fixture(t)
+	stamp := func(user int64) string {
+		t.Helper()
+		v, err := s.CredentialStamp(t.Context(), user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	var stored, name string
+	if err := s.db.QueryRow(`SELECT password_hash,username FROM users WHERE id=?`, u[0]).Scan(&stored, &name); err != nil {
+		t.Fatal(err)
+	}
+	first := stamp(u[0])
+	if first == "" || first == stored || first != stamp(u[0]) || first == stamp(u[1]) || stamp(999) != "" {
+		t.Fatal("stamp", first)
+	}
+	// Setting the same password again still revokes the keys, so it counts.
+	for range 2 {
+		before := stamp(u[0])
+		if err := s.SetPassword(t.Context(), name, "a-new-test-password"); err != nil {
+			t.Fatal(err)
+		}
+		if stamp(u[0]) == before {
+			t.Fatal("a reset kept the stamp")
+		}
+	}
+}
+
 func TestEndAPIKeyNeedsTheWholeKey(t *testing.T) {
 	t.Parallel()
 	s, u := fixture(t)

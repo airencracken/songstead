@@ -311,8 +311,8 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	if a.connect, err = a.newConnect(); err != nil {
 		return nil, err
 	}
-	mux.HandleFunc(connect.Path, a.serveConnect)
-	mux.HandleFunc(connect.Path+"/", a.serveConnect)
+	mux.Handle(connect.Path, a.connect)
+	mux.Handle(connect.Path+"/", a.connect)
 	a.api = a.apiRoutes()
 	mux.Handle(apiPrefix, a.api)
 	if err = a.registerTwoFactor(mux); err != nil {
