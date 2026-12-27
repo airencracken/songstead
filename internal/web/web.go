@@ -15,6 +15,7 @@ import (
 	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/brandimage"
+	"github.com/airencracken/comfylib/connect"
 	"github.com/airencracken/comfylib/displaytime"
 	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/navigation"
@@ -74,6 +75,7 @@ type App struct {
 	joinRequests *join.Requests
 	joinSecure   *join.Pages
 	joinPlain    *join.Pages
+	connect      *connect.Provider
 }
 type requestState struct {
 	User          *store.User
@@ -306,6 +308,11 @@ func New(s *store.Store, cfg Config) (*App, error) {
 	mux.HandleFunc("GET /account/export", a.signedIn(a.export))
 	mux.HandleFunc("POST /account/api-keys", a.signedIn(a.createAPIKey))
 	mux.HandleFunc("POST /account/api-keys/{id}/revoke", a.signedIn(a.revokeAPIKey))
+	if a.connect, err = a.newConnect(); err != nil {
+		return nil, err
+	}
+	mux.HandleFunc(connect.Path, a.serveConnect)
+	mux.HandleFunc(connect.Path+"/", a.serveConnect)
 	a.api = a.apiRoutes()
 	mux.Handle(apiPrefix, a.api)
 	if err = a.registerTwoFactor(mux); err != nil {
@@ -374,7 +381,8 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 		w.Header().Set("Cache-Control", "no-store")
-		if strings.HasPrefix(r.URL.Path, "/static/") || r.URL.Path == "/healthz" {
+		// Under /connect/, another app's server calls with no session.
+		if strings.HasPrefix(r.URL.Path, "/static/") || r.URL.Path == "/healthz" || strings.HasPrefix(r.URL.Path, connect.Path+"/") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -420,6 +428,11 @@ func (a *App) middleware(next http.Handler) http.Handler {
 			a.cookie(w, r, "csrf", st.CSRF, 86400)
 		}
 		r = r.WithContext(contextWithState(r.Context(), st))
+		if a.connect.Handles(r) {
+			// The approval page reads and checks its own form.
+			next.ServeHTTP(w, r)
+			return
+		}
 		mode := settings.SignupMode()
 		if (r.Method == http.MethodGet || r.Method == http.MethodHead) && isJoinPages(r, mode) {
 			a.joinPagesFor(r).ServeHTTP(w, r)
@@ -597,8 +610,7 @@ func (a *App) allowLogin(r *http.Request) bool {
 	return ok
 }
 func (a *App) login(w http.ResponseWriter, r *http.Request) {
-	if !a.allowLogin(r) {
-		a.security(r, analytics.RecordRateLimited)
+	if !a.allowAttempt(r) {
 		w.Header().Set("Retry-After", "900")
 		a.problem(w, r, 429, problemSignIns)
 		return
@@ -633,15 +645,11 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	}
 	a.cookie(w, r, "session", session, 7*86400)
 	a.cookie(w, r, "csrf", token.SessionCSRF(session, "songstead-csrf-v1"), 86400)
-	if loginNext(r) == "api-keys" {
-		http.Redirect(w, r, "/account#api-keys", http.StatusSeeOther)
-		return
-	}
-	http.Redirect(w, r, "/shelf", 303)
+	http.Redirect(w, r, a.afterSignIn(r), http.StatusSeeOther)
 }
 
-// loginNext is the one place a sign-in may continue to other than the shelf:
-// the API keys section, after a password change left keys working.
+// loginNext is the one place a sign-in form may ask to continue to: the API
+// keys section, after a password change left keys working.
 func loginNext(r *http.Request) string {
 	if r.PostForm.Get("next") == "api-keys" {
 		return "api-keys"

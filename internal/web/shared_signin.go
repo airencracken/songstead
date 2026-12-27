@@ -48,6 +48,9 @@ func (a *App) sharedSignIn(w http.ResponseWriter, r *http.Request, id int64) (st
 		return "", fmt.Errorf("account unavailable")
 	}
 	if target, handled, err := a.factor.Start(w, r, id, ""); handled {
+		if target == signInHome {
+			target = a.afterSignIn(r)
+		}
 		return target, err
 	}
 	raw, err := a.store.NewSession(r.Context(), id, hash)
@@ -56,5 +59,5 @@ func (a *App) sharedSignIn(w http.ResponseWriter, r *http.Request, id int64) (st
 	}
 	a.cookie(w, r, "session", raw, 7*86400)
 	a.cookie(w, r, "csrf", token.SessionCSRF(raw, "songstead-csrf-v1"), 86400)
-	return "/shelf", nil
+	return a.afterSignIn(r), nil
 }

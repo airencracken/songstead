@@ -12,6 +12,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// problemTooManyKeys is shown to a member who holds the most keys allowed.
+var problemTooManyKeys = "You already have " + strconv.Itoa(apikeys.MaxPerMember) + " keys. Revoke one you no longer use first."
+
 // createAPIKey mints a key holding only the scopes the member ticked. A key
 // with no scopes is refused: nothing is allowed by default. A key acts as its
 // owner, so like a password change it needs the current password, and wrong
@@ -49,12 +52,12 @@ func (a *App) createAPIKey(w http.ResponseWriter, r *http.Request) {
 	if a.limited(w, r) {
 		return
 	}
-	u, hash, err := a.store.Credentials(r.Context(), state(r).User.Username)
+	matched, err := a.currentPassword(r, r.PostForm.Get("current_password"))
 	if err != nil {
 		a.fail(w, r, err)
 		return
 	}
-	if u.ID != state(r).User.ID || bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get("current_password"))) != nil {
+	if !matched {
 		a.showAccount(w, r, http.StatusUnprocessableEntity, page{Error: "Your current password didn't match. Enter it to create a key.", APIKeyDraft: label})
 		return
 	}
@@ -62,7 +65,7 @@ func (a *App) createAPIKey(w http.ResponseWriter, r *http.Request) {
 	_, err = a.store.CreateAPIKey(r.Context(), state(r).User.ID, label, key.Prefix, key.Hash, grant)
 	switch {
 	case errors.Is(err, store.ErrTooManyKeys):
-		a.showAccount(w, r, http.StatusUnprocessableEntity, page{Error: "You already have " + strconv.Itoa(apikeys.MaxPerMember) + " keys. Revoke one you no longer use first.", APIKeyDraft: label})
+		a.showAccount(w, r, http.StatusUnprocessableEntity, page{Error: problemTooManyKeys, APIKeyDraft: label})
 		return
 	case errors.Is(err, store.ErrInvalid):
 		a.showAccount(w, r, http.StatusUnprocessableEntity, page{Error: "Use a key name of up to 64 characters on one line.", APIKeyDraft: label})
@@ -72,6 +75,16 @@ func (a *App) createAPIKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.showAccount(w, r, http.StatusOK, page{APIKeySecret: key.Full, Notice: "Key created. Copy it now: Songstead shows it only once."})
+}
+
+// currentPassword reports whether password is the signed-in member's own. The
+// caller paces guesses with limited or allowAttempt first.
+func (a *App) currentPassword(r *http.Request, password string) (bool, error) {
+	u, hash, err := a.store.Credentials(r.Context(), state(r).User.Username)
+	if err != nil {
+		return false, err
+	}
+	return u.ID == state(r).User.ID && bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil, nil
 }
 
 func (a *App) revokeAPIKey(w http.ResponseWriter, r *http.Request) {

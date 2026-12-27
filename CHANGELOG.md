@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Connect Overlook to Songstead without copying a key. Press Connect in
+Overlook, check what it asks to read, and enter your Songstead password. If
+you need to sign in first, you come back to that page afterwards. The
+connection is listed under API keys in Your settings, where you can revoke it.
+
+This release needs the Comfylib release that adds `connect`. The database
+schema is unchanged.
+
 ## 0.26.0
 
 Song cards are shorter and put your friend's note right under the song.

@@ -92,6 +92,14 @@ func (s *Store) RevokeAPIKey(ctx context.Context, user, id int64) error {
 	return mutationResult(result, err)
 }
 
+// EndAPIKey deletes the key with this prefix and this digest of the whole key,
+// so knowing only the prefix ends nothing. It works for a suspended owner's key
+// too, and a key that doesn't exist is not an error.
+func (s *Store) EndAPIKey(ctx context.Context, prefix, hash string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM api_keys WHERE prefix=? AND key_hash=?`, prefix, hash)
+	return err
+}
+
 // APIKeyByPrefix finds a key and its owner for authentication. A suspended
 // owner's keys are not found.
 func (s *Store) APIKeyByPrefix(ctx context.Context, prefix string) (APIKey, User, error) {

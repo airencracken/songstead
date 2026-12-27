@@ -10,9 +10,10 @@ import (
 
 // Songstead-specific messages. Other statuses use Comfylib's plain defaults.
 const (
-	problemForm    = "That form couldn't be read. Reload the page and try again."
-	problemView    = "That view isn't available. Go back to your shelf and choose another."
-	problemSignIns = "Too many sign-in attempts. Try again in 15 minutes."
+	problemForm     = "That form couldn't be read. Reload the page and try again."
+	problemView     = "That view isn't available. Go back to your shelf and choose another."
+	problemSignIns  = "Too many sign-in attempts. Try again in 15 minutes."
+	problemAttempts = "Too many attempts. Try again in 15 minutes."
 )
 
 var errNoRequestState = errors.New("request failed before the session loaded")

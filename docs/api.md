@@ -4,6 +4,14 @@ Songstead has a small read-only API for things like an Overlook widget that
 shows what is next in your listening queue. It acts as one member, through an
 API key that member creates.
 
+## Connecting Overlook
+
+Overlook needs no copied key. Press Connect in Overlook; Songstead then shows
+what Overlook will be able to read and asks for your current password. Allowing
+it makes a key with only `read`, named after Overlook's address, and hands it
+to Overlook's server. It counts toward your 10 keys. End the connection from
+Overlook, or revoke the key in Your settings.
+
 ## Keys
 
 Create a key under **Your settings → API keys**. Give it a name you will

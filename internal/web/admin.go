@@ -270,13 +270,22 @@ func (a *App) joinForm(w http.ResponseWriter, r *http.Request) {
 	a.render(w, r, 200, page{View: "join", Title: "Join", Secret: raw, Status: "available"})
 }
 func (a *App) limited(w http.ResponseWriter, r *http.Request) bool {
-	if a.allowLogin(r) {
+	if a.allowAttempt(r) {
 		return false
 	}
-	a.security(r, analytics.RecordRateLimited)
 	w.Header().Set("Retry-After", "900")
-	a.problem(w, r, 429, "Too many attempts. Try again in 15 minutes.")
+	a.problem(w, r, 429, problemAttempts)
 	return true
+}
+
+// allowAttempt spends one of the sign-in limit's attempts, and counts a
+// refusal.
+func (a *App) allowAttempt(r *http.Request) bool {
+	if a.allowLogin(r) {
+		return true
+	}
+	a.security(r, analytics.RecordRateLimited)
+	return false
 }
 func (a *App) join(w http.ResponseWriter, r *http.Request) {
 	if a.limited(w, r) {

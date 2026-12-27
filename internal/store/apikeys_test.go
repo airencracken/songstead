@@ -185,6 +185,48 @@ func TestAPIKeysFollowTheirOwner(t *testing.T) {
 	}
 }
 
+func TestCreateAPIKeyRefusesInactiveAccounts(t *testing.T) {
+	t.Parallel()
+	s, u := fixture(t)
+	for i, change := range []string{"suspended=1", "join_nonce='" + strings.Repeat("a", 32) + "'"} {
+		if _, err := s.db.Exec("UPDATE users SET "+change+" WHERE id=?", u[i]); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := newKey(t, s, u[i], "Kitchen"); !errors.Is(err, ErrMissing) {
+			t.Errorf("%s: %v", change, err)
+		}
+	}
+}
+
+func TestEndAPIKeyNeedsTheWholeKey(t *testing.T) {
+	t.Parallel()
+	s, u := fixture(t)
+	gen, _, err := newKey(t, s, u[0], "Kitchen")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, _, err := newKey(t, s, u[0], "Office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range [][2]string{{gen.Prefix, other.Hash}, {other.Prefix, gen.Hash}, {gen.Prefix, ""}, {"", gen.Hash}} {
+		if err := s.EndAPIKey(t.Context(), bad[0], bad[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if keys, _ := s.APIKeys(t.Context(), u[0]); len(keys) != 2 {
+		t.Fatal("half a key ended one", keys)
+	}
+	for range 2 { // ending an ended key succeeds too
+		if err := s.EndAPIKey(t.Context(), gen.Prefix, gen.Hash); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if keys, _ := s.APIKeys(t.Context(), u[0]); len(keys) != 1 || keys[0].Prefix != other.Prefix {
+		t.Fatal("keys left", keys)
+	}
+}
+
 func TestServiceNamesTheMusicService(t *testing.T) {
 	t.Parallel()
 	for raw, want := range map[string][2]string{

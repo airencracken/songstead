@@ -16,7 +16,7 @@ import (
 
 func (a *App) registerTwoFactor(mux *http.ServeMux) error {
 	factor, err := twofactor.New(context.Background(), a.store.DB(), os.Getenv("SONGSTEAD_TOTP_KEY"),
-		"Songstead", "/shelf", twofactor.Sessions{
+		"Songstead", signInHome, twofactor.Sessions{
 			CredentialSQL: `SELECT password_hash FROM users WHERE id=? AND suspended=0 AND join_nonce IS NULL`,
 			TokenColumn:   "token_hash", ExpiryColumn: "expires_at",
 			Lifetime: 7 * 24 * time.Hour, Milliseconds: false,
@@ -50,7 +50,12 @@ func (a *App) registerTwoFactor(mux *http.ServeMux) error {
 		return err
 	}
 	a.factor = factor
-	factor.Register(mux)
+	if factor.Enabled() {
+		routes := http.NewServeMux()
+		factor.Register(routes)
+		mux.Handle(twofactor.LoginPath, a.afterSecondFactor(routes))
+		mux.Handle(twofactor.AccountPath, routes)
+	}
 	return nil
 }
 
@@ -59,10 +64,9 @@ func (a *App) finishFirstFactor(w http.ResponseWriter, r *http.Request, id int64
 	if err != nil {
 		a.fail(w, r, err)
 	} else if handled {
-		// A finished sign-in may continue to the API keys after a password
-		// change; a second-factor prompt keeps its own path.
-		if target == "/shelf" && loginNext(r) == "api-keys" {
-			target = "/account#api-keys"
+		// A second-factor prompt keeps its own path.
+		if target == signInHome {
+			target = a.afterSignIn(r)
 		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
 	}

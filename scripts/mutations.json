@@ -905,9 +905,9 @@
   },
   {
     "name": "refused attempts are counted",
-    "file": "internal/web/web.go",
-    "before": "\t\ta.security(r, analytics.RecordRateLimited)\n\t\tw.Header().Set(\"Retry-After\", \"900\")",
-    "after": "\t\tw.Header().Set(\"Retry-After\", \"900\")",
+    "file": "internal/web/admin.go",
+    "before": "\ta.security(r, analytics.RecordRateLimited)\n\treturn false\n",
+    "after": "\treturn false\n",
     "package": "./internal/web",
     "run": "^TestRefusedAttemptsAreCounted$"
   },
@@ -1401,8 +1401,8 @@
   },
   {
     "name": "signing in after a change goes to the keys",
-    "file": "internal/web/two_factor.go",
-    "before": "if target == \"/shelf\" && loginNext(r) == \"api-keys\" {",
+    "file": "internal/web/connect.go",
+    "before": "if loginNext(r) == \"api-keys\" {",
     "after": "if false {",
     "package": "./internal/web",
     "run": "^TestPasswordChangeKeepsKeysAndSaysSo$"
@@ -1418,16 +1418,16 @@
   {
     "name": "creating a key needs the current password",
     "file": "internal/web/apikeys.go",
-    "before": "[]byte(r.PostForm.Get(\"current_password\"))) != nil {",
-    "after": "[]byte(r.PostForm.Get(\"current_password\"))) != nil && false {",
+    "before": "bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil, nil",
+    "after": "(bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil || true), nil",
     "package": "./internal/web",
     "run": "^TestCreatingAKeyNeedsTheCurrentPassword$"
   },
   {
     "name": "password guesses on the keys form are limited",
     "file": "internal/web/apikeys.go",
-    "before": "\tif a.limited(w, r) {\n\t\treturn\n\t}\n\tu, hash, err := a.store.Credentials(",
-    "after": "\tif false {\n\t\treturn\n\t}\n\tu, hash, err := a.store.Credentials(",
+    "before": "\tif a.limited(w, r) {\n\t\treturn\n\t}\n\tmatched, err := a.currentPassword(",
+    "after": "\tif false {\n\t\treturn\n\t}\n\tmatched, err := a.currentPassword(",
     "package": "./internal/web",
     "run": "^TestCreatingAKeyNeedsTheCurrentPassword$"
   },
@@ -1734,5 +1734,109 @@
     "after": "{{if not .Note}}<blockquote",
     "package": "./internal/web",
     "run": "^TestSongCardReadsNoteFirst$"
+  },
+  {
+    "name": "approving a connection needs the current password",
+    "file": "internal/web/connect.go",
+    "before": "if err == nil && !ok {",
+    "after": "if false && !ok {",
+    "package": "./internal/web",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "password guesses on the approval page are limited",
+    "file": "internal/web/connect.go",
+    "before": "if !a.allowAttempt(r) {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestConnectSharesTheWrongPasswordLimit$"
+  },
+  {
+    "name": "the approval form checks its token",
+    "file": "internal/web/connect.go",
+    "before": "return token.Equal(r.PostForm.Get(\"csrf\"), state(r).CSRF)",
+    "after": "return true",
+    "package": "./internal/web",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "the approval page stops at the key limit",
+    "file": "internal/web/connect.go",
+    "before": "if len(keys) >= apikeys.MaxPerMember {",
+    "after": "if len(keys) > apikeys.MaxPerMember {",
+    "package": "./internal/web",
+    "run": "^TestConnectStopsAtTheKeyLimit$"
+  },
+  {
+    "name": "ending a connection needs the whole key",
+    "file": "internal/store/apikeys.go",
+    "before": "WHERE prefix=? AND key_hash=?`, prefix, hash)",
+    "after": "WHERE prefix=? AND (key_hash=? OR 1)`, prefix, hash)",
+    "package": "./internal/store",
+    "run": "^TestEndAPIKeyNeedsTheWholeKey$"
+  },
+  {
+    "name": "keys are not made for accounts suspended after approval",
+    "file": "internal/store/apikeys.go",
+    "before": "WHERE id=? AND suspended=0 AND join_nonce IS NULL),(SELECT",
+    "after": "WHERE id=? AND join_nonce IS NULL),(SELECT",
+    "package": "./internal/store",
+    "run": "^TestCreateAPIKeyRefusesInactiveAccounts$"
+  },
+  {
+    "name": "keys are not made for pending accounts",
+    "file": "internal/store/apikeys.go",
+    "before": "WHERE id=? AND suspended=0 AND join_nonce IS NULL),(SELECT",
+    "after": "WHERE id=? AND suspended=0),(SELECT",
+    "package": "./internal/store",
+    "run": "^TestCreateAPIKeyRefusesInactiveAccounts$"
+  },
+  {
+    "name": "connections are served ahead of the CSRF check",
+    "file": "internal/web/web.go",
+    "before": "if a.connect.Handles(r) {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "connection exchanges carry no session",
+    "file": "internal/web/web.go",
+    "before": " || strings.HasPrefix(r.URL.Path, connect.Path+\"/\") {",
+    "after": " {",
+    "package": "./internal/web",
+    "run": "^TestConnectPageKeepsItsOwnHeaders$"
+  },
+  {
+    "name": "a sign-in returns to the approval page",
+    "file": "internal/web/connect.go",
+    "before": "return a.connect.AfterSignIn(r, signInHome)",
+    "after": "return signInHome",
+    "package": "./internal/web",
+    "run": "^TestSignInReturnsToTheApprovalPage$"
+  },
+  {
+    "name": "a second factor returns to the approval page",
+    "file": "internal/web/two_factor.go",
+    "before": "a.afterSecondFactor(routes)",
+    "after": "routes",
+    "package": "./internal/web",
+    "run": "^TestSecondFactorReturnsToTheApprovalPage$"
+  },
+  {
+    "name": "community sign-in returns to the approval page",
+    "file": "internal/web/shared_signin.go",
+    "before": "if target == signInHome {",
+    "after": "if false {",
+    "package": "./internal/web",
+    "run": "^TestSignInReturnsToTheApprovalPage$"
+  },
+  {
+    "name": "the approval page loads as its own page",
+    "file": "internal/web/connect.go",
+    "before": "r.Header.Get(\"HX-Request\") == \"true\"",
+    "after": "r.Header.Get(\"HX-Request\") == \"never\"",
+    "package": "./internal/web",
+    "run": "^TestApprovalPageLoadsAsItsOwnPage$"
   }
 ]

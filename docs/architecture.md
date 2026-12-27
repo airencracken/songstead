@@ -56,6 +56,13 @@ the queue endpoint reads the same private queue as the Queue page. Creating
 a key needs the member's current password and counts wrong guesses against
 the sign-in limit, as a password change does.
 
+`/connect` lets Overlook ask for a key, through comfylib's `connect` provider.
+Approving follows the rules of the API keys form: the same password check, the
+same limits and the same kind of key. The approval page checks its own form
+token and sets its own Content-Security-Policy; `/connect/token` and
+`/connect/end` are called by Overlook's server and use no session. A sign-in
+that began at an approval page returns to it.
+
 ## Comments and timestamps
 
 Recordings are tracks or named album tracks. Comment timestamps point at a
