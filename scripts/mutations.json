@@ -1970,8 +1970,8 @@
   {
     "name": "an older key reads only the queue",
     "file": "internal/web/api_for_you.go",
-    "before": "terms < apikeys.Terms {",
-    "after": "terms < apikeys.Terms-1 {",
+    "before": "terms >= apikeys.Terms {",
+    "after": "terms >= apikeys.Terms-1 {",
     "package": "./internal/web",
     "run": "^TestForYouAPIDoesNotWidenOlderKeys$"
   },
@@ -1998,5 +1998,77 @@
     "after": "excerpt(item.Text, 2*forYouText)",
     "package": "./internal/web",
     "run": "^TestForYouAPIContract$"
+  },
+  {
+    "name": "an older key cannot search",
+    "file": "internal/web/api_search.go",
+    "before": "if !approvedTerms(w, r) {",
+    "after": "if !approvedTerms(w, r) && limit < 0 {",
+    "package": "./internal/web",
+    "run": "^TestSearchAPIDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "older terms are refused",
+    "file": "internal/web/api_for_you.go",
+    "before": "terms >= apikeys.Terms",
+    "after": "terms >= apikeys.Terms-1",
+    "package": "./internal/web",
+    "run": "^TestSearchAPIDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "a search result is a passage around the match",
+    "file": "internal/web/api_search.go",
+    "before": "start <= 0",
+    "after": "start <= 1<<30",
+    "package": "./internal/web",
+    "run": "^TestSearchAPIContract$"
+  },
+  {
+    "name": "a search says when there is more",
+    "file": "internal/web/api_search.go",
+    "before": "page.More = len(page.Items) > limit; page.More",
+    "after": "len(page.Items) > limit",
+    "package": "./internal/web",
+    "run": "^TestSearchAPIContract$"
+  },
+  {
+    "name": "the search route takes q once",
+    "file": "internal/web/api_search.go",
+    "before": "len(values[\"q\"]) != 1",
+    "after": "len(values[\"q\"]) < 1",
+    "package": "./internal/web",
+    "run": "^TestSearchAPIContract$"
+  },
+  {
+    "name": "the search route needs something to look for",
+    "file": "internal/web/api_search.go",
+    "before": " && query != \"\"",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSearchAPIContract$"
+  },
+  {
+    "name": "the search route takes nothing but a limit",
+    "file": "internal/web/api_search.go",
+    "before": "limit, ok = forYouLimit(values.Encode())",
+    "after": "limit, ok = forYouLimit(url.Values{\"limit\": values[\"limit\"]}.Encode())",
+    "package": "./internal/web",
+    "run": "^TestSearchAPIContract$"
+  },
+  {
+    "name": "songs and comments are found newest first",
+    "file": "internal/web/api_search.go",
+    "before": "return b.At.Compare(a.At)",
+    "after": "return a.At.Compare(b.At)",
+    "package": "./internal/web",
+    "run": "^TestSearchAPIContract$"
+  },
+  {
+    "name": "a failed comment search is a failure",
+    "file": "internal/web/api_search.go",
+    "before": "if err = errors.Join(err, commentErr)",
+    "after": "if _ = errors.Join(err, commentErr)",
+    "package": "./internal/web",
+    "run": "^TestSearchAPILeavesNoTrace$"
   }
 ]

@@ -155,7 +155,7 @@ func TestForYouAPIDoesNotWidenOlderKeys(t *testing.T) {
 		t.Fatalf("after approving again: %+v", page)
 	}
 	read, _ := apikeys.Scopes.Lookup(apikeys.ScopeRead)
-	for _, words := range []string{"queue", "groups sent you", "their notes", "comments"} {
+	for _, words := range []string{"queue", "groups sent you", "their notes", "comments", "Search the music, notes and comments you can see"} {
 		if !strings.Contains(read.Description, words) {
 			t.Errorf("the approval does not mention %q", words)
 		}

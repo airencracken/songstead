@@ -161,7 +161,7 @@ func TestEveryAPIRouteDeclaresAScope(t *testing.T) {
 func TestAPIRouteScopes(t *testing.T) {
 	t.Parallel()
 	a, _ := fixture(t)
-	want := map[string]string{"GET /api/v1/for-you": "read", "GET /api/v1/queue": "read"}
+	want := map[string]string{"GET /api/v1/for-you": "read", "GET /api/v1/queue": "read", "GET /api/v1/search": "read"}
 	got := map[string]string{}
 	for _, route := range a.api.Routes() {
 		got[route.Pattern()] = route.Scope

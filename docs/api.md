@@ -23,7 +23,7 @@ limit as signing in.
 
 | Permission | Scope | Allows |
 | --- | --- | --- |
-| Read | `read` | Reading your listening queue: titles, artists, services, links, listening status and order; music friends and groups sent you that you have not dealt with, with their notes; and comments written to you. Nothing can be changed. |
+| Read | `read` | Reading your listening queue: titles, artists, services, links, listening status and order; music friends and groups sent you that you have not dealt with, with their notes; comments written to you; and searching the music, notes and comments you can see. Nothing can be changed. |
 
 A key made by 0.26 or earlier was approved for the queue alone. It goes on
 reading the queue and nothing more, and your settings list it as **Read (queue
@@ -135,6 +135,20 @@ only parameter.
 - Reading the list changes nothing, and senders are not told.
 - `more` says that others are waiting.
 
+## GET /api/v1/search
+
+Needs `read`. Finds the music and comments the key's owner would find on the
+Search page, newest first, for searching all their apps from Overlook. `q` is 1
+to 200 characters, matched as written; `limit` is 1 to 20, 10 without it.
+
+The reply has the shape of `/api/v1/for-you`. `kind` is `song` or `comment`, and
+`text` is the passage of the note or comment around the match.
+
+- A comment hidden by the owner's spoiler preference is not found, and neither
+  are ratings, likes and notes to self.
+- Songstead does not log or keep what you search for. A reverse proxy may write
+  addresses, `q` included, to its access log; see that proxy's settings.
+
 ## Responses
 
 Every response has `Cache-Control: no-store`. Results and refusals of a
@@ -147,7 +161,7 @@ text 404 or 405 before any key is checked against a route.
 | No key | 401 | `Bearer realm="songstead"` |
 | A key that is unknown, revoked, malformed or belongs to a suspended member or an unapproved request to join | 401 | `Bearer realm="songstead", error="invalid_token"` |
 | A key without the route's permission | 403 | `Bearer realm="songstead", error="insufficient_scope", scope="read"` |
-| A key approved for the queue alone, asking for `/api/v1/for-you`; `error` is `approval_needed` | 403 | none |
-| Bad `limit`, `offset` or another parameter | 400 | none |
+| A key approved for the queue alone, asking for `/api/v1/for-you` or `/api/v1/search`; `error` is `approval_needed` | 403 | none |
+| Bad `q`, `limit`, `offset` or another parameter | 400 | none |
 | An unknown path | 404 | none |
 | A method other than `GET` or `HEAD` | 405 | none |

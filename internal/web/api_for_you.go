@@ -66,6 +66,18 @@ func forYouLimit(raw string) (int, bool) {
 	return limit, err == nil && limit >= 1 && limit <= forYouMax && strconv.Itoa(limit) == values.Get("limit")
 }
 
+// approvedTerms refuses a key whose owner approved only the listening queue.
+func approvedTerms(w http.ResponseWriter, r *http.Request) bool {
+	if terms, _ := r.Context().Value(keyTerms{}).(int); terms >= apikeys.Terms {
+		return true
+	}
+	writeAPIJSON(w, http.StatusForbidden, map[string]string{
+		"error":   "approval_needed",
+		"message": "This key was made when keys could read only the listening queue. Connect again, or create a new key, to allow this.",
+	})
+	return false
+}
+
 // apiForYou lists what other members sent or wrote to the key's owner, for
 // Overlook's Today page. Reading it changes nothing.
 func (a *App) apiForYou(w http.ResponseWriter, r *http.Request) {
@@ -74,11 +86,7 @@ func (a *App) apiForYou(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "limit must be a whole number from 1 to 20, sent once with nothing else.")
 		return
 	}
-	if terms, _ := r.Context().Value(keyTerms{}).(int); terms < apikeys.Terms {
-		writeAPIJSON(w, http.StatusForbidden, map[string]string{
-			"error":   "approval_needed",
-			"message": "This key was made when keys could read only the listening queue. Connect again, or create a new key, to allow this.",
-		})
+	if !approvedTerms(w, r) {
 		return
 	}
 	list, more, err := a.store.ForYou(r.Context(), state(r).User.ID, limit, time.Now())
@@ -89,12 +97,8 @@ func (a *App) apiForYou(w http.ResponseWriter, r *http.Request) {
 	}
 	page := ForYouPage{Items: []ForYouItem{}, More: more}
 	for _, item := range list {
-		about := excerpt(item.Title, 200)
-		if item.Artist != "" {
-			about += " – " + excerpt(item.Artist, 90)
-		}
 		page.Items = append(page.Items, ForYouItem{Kind: item.Kind, ID: item.ID, Page: item.RecommendationID, From: item.From,
-			Text: excerpt(item.Text, forYouText), About: about, Group: item.Group, At: time.Unix(item.CreatedAt, 0).UTC()})
+			Text: excerpt(item.Text, forYouText), About: songName(item.Title, item.Artist), Group: item.Group, At: time.Unix(item.CreatedAt, 0).UTC()})
 	}
 	writeAPIJSON(w, http.StatusOK, page)
 }

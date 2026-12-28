@@ -40,6 +40,7 @@ func (a *App) apiRoutes() *apiscope.Router {
 	}
 	api.HandleFunc("GET /api/v1/queue", apikeys.ScopeRead, a.apiQueue)
 	api.HandleFunc("GET /api/v1/for-you", apikeys.ScopeRead, a.apiForYou)
+	api.HandleFunc("GET /api/v1/search", apikeys.ScopeRead, a.apiSearch)
 	return api
 }
 

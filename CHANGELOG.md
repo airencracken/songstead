@@ -20,8 +20,12 @@ a listening status or comment on it, and a comment once you answer it or after
 a week. Looking at Today changes nothing and tells nobody. Programs can read the
 same list at [`GET /api/v1/for-you`](docs/api.md#get-apiv1for-you).
 
+Overlook can also search Songstead along with your other apps. It finds what
+your Search page finds, and Songstead keeps no record of what you search for.
+Programs use [`GET /api/v1/search`](docs/api.md#get-apiv1search).
+
 An existing key was approved for your queue alone, so it keeps reading only
-that. To see the rest on Today, connect again from Overlook or create a new key.
+that. To allow both, connect again from Overlook or create a new key.
 
 This release needs the Comfylib release that adds `connect`. Startup applies
 schema 19, which records what each API key was approved for. Back up the data
