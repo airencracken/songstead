@@ -34,14 +34,15 @@ func Verify(presented, storedHash string) bool { return tokens.VerifyPrefixed(pr
 const Terms = 2
 
 // ScopeRead lets a key read its owner's listening queue, music sent to them
-// and comments to them, and search the music and comments they can see.
+// and comments to them, search the music and comments they can see, and list
+// the music shared in a given week.
 const ScopeRead = "read"
 
 // Scopes is everything a Songstead key can be allowed to do. A key holds only
 // the scopes its owner chose; nothing is granted by default.
 var Scopes = apiscope.MustDeclare(
 	apiscope.Scope{Name: ScopeRead, Label: "Read",
-		Description: "See your listening queue: titles, artists, services, links, listening status and order. See music friends and groups sent you that you have not dealt with, with their notes, and comments written to you. Search the music, notes and comments you can see in Songstead. Cannot change anything."},
+		Description: "See your listening queue: titles, artists, services, links, listening status and order. See music friends and groups sent you that you have not dealt with, with their notes, and comments written to you. Search the music, notes and comments you can see in Songstead, and list the music people shared where you can see it, with their notes, week by week. Cannot change anything."},
 )
 
 // Bearer reads keys from Authorization: Bearer only. Songstead has no older

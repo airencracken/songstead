@@ -24,8 +24,12 @@ Overlook can also search Songstead along with your other apps. It finds what
 your Search page finds, and Songstead keeps no record of what you search for.
 Programs use [`GET /api/v1/search`](docs/api.md#get-apiv1search).
 
+Overlook's Sunday paper can list the music people shared during the week, with
+their notes. It shows what you can see in Songstead, and never who listened.
+Programs use [`GET /api/v1/shared`](docs/api.md#get-apiv1shared).
+
 An existing key was approved for your queue alone, so it keeps reading only
-that. To allow both, connect again from Overlook or create a new key.
+that. To allow the rest, connect again from Overlook or create a new key.
 
 This release needs the Comfylib release that adds `connect`. Startup applies
 schema 19, which records what each API key was approved for. Back up the data

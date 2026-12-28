@@ -2070,5 +2070,77 @@
     "after": "if _ = errors.Join(err, commentErr)",
     "package": "./internal/web",
     "run": "^TestSearchAPILeavesNoTrace$"
+  },
+  {
+    "name": "the paper's window is at most a week or so",
+    "file": "internal/web/api_shared.go",
+    "before": " && until.Sub(from) <= sharedSpan",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "a window runs forward",
+    "file": "internal/web/api_shared.go",
+    "before": "until.After(from) &&",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "a window takes nothing else",
+    "file": "internal/web/api_shared.go",
+    "before": "len(values) == 0 && from.Year()",
+    "after": "from.Year()",
+    "package": "./internal/web",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "a song list needs the new approval",
+    "file": "internal/web/api_shared.go",
+    "before": "\tif !approvedTerms(w, r) {\n\t\treturn\n\t}\n",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSharedAPINeedsTheNewApproval$"
+  },
+  {
+    "name": "a song list says there is more",
+    "file": "internal/web/api_shared.go",
+    "before": "More: len(songs) > limit",
+    "after": "More: false",
+    "package": "./internal/web",
+    "run": "^TestSharedAPIContract$"
+  },
+  {
+    "name": "a song list keeps to who can see it",
+    "file": "internal/store/shared.go",
+    "before": "` WHERE `+visible+`",
+    "after": "` WHERE (`+visible+` OR 1=1)",
+    "package": "./internal/web",
+    "run": "^TestSharedAPIPrivacy$"
+  },
+  {
+    "name": "a suspended member lists nothing",
+    "file": "internal/store/shared.go",
+    "before": "v.suspended=0 AND ",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestSharedAPIPrivacy$"
+  },
+  {
+    "name": "a week starts with its first second",
+    "file": "internal/store/shared.go",
+    "before": "r.created_at>=?",
+    "after": "r.created_at>?",
+    "package": "./internal/web",
+    "run": "^TestSharedAPIContract$"
+  },
+  {
+    "name": "a week ends before the next",
+    "file": "internal/store/shared.go",
+    "before": "r.created_at<?",
+    "after": "r.created_at<=?",
+    "package": "./internal/web",
+    "run": "^TestSharedAPIContract$"
   }
 ]

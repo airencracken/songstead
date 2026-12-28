@@ -149,6 +149,20 @@ The reply has the shape of `/api/v1/for-you`. `kind` is `song` or `comment`, and
 - Songstead does not log or keep what you search for. A reverse proxy may write
   addresses, `q` included, to its access log; see that proxy's settings.
 
+## GET /api/v1/shared
+
+Needs `read`. Lists the music shared between two times that the key's owner can
+see: what they sent, what was sent to them or their groups, and what was shared
+with everyone, newest first. Overlook's Sunday paper asks for one week.
+`from` and `until` are times with a UTC offset, such as
+`2026-12-20T08:00:00Z`, at most 8 days apart; `until` itself is not included.
+`limit` is 1 to 20, 20 without it. Anything else answers 400.
+
+The reply has the shape of `/api/v1/for-you`. `kind` is `song`, `text` is the
+sender's note, up to 600 characters on one line, and `artist` is apart from
+`about`, the title. Comments, ratings and listening are not in it, and reading
+the list changes nothing.
+
 ## Responses
 
 Every response has `Cache-Control: no-store`. Results and refusals of a
@@ -161,7 +175,7 @@ text 404 or 405 before any key is checked against a route.
 | No key | 401 | `Bearer realm="songstead"` |
 | A key that is unknown, revoked, malformed or belongs to a suspended member or an unapproved request to join | 401 | `Bearer realm="songstead", error="invalid_token"` |
 | A key without the route's permission | 403 | `Bearer realm="songstead", error="insufficient_scope", scope="read"` |
-| A key approved for the queue alone, asking for `/api/v1/for-you` or `/api/v1/search`; `error` is `approval_needed` | 403 | none |
-| Bad `q`, `limit`, `offset` or another parameter | 400 | none |
+| A key approved for the queue alone, asking for `/api/v1/for-you`, `/api/v1/search` or `/api/v1/shared`; `error` is `approval_needed` | 403 | none |
+| Bad `q`, `from`, `until`, `limit`, `offset` or another parameter | 400 | none |
 | An unknown path | 404 | none |
 | A method other than `GET` or `HEAD` | 405 | none |
