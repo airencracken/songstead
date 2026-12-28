@@ -54,6 +54,9 @@ type Config struct {
 	WitmootURL, BaseURL, Version string
 	SecureCookies                bool
 	TrustedProxies               []netip.Prefix
+	// PlainHTTP is SONGSTEAD_HOME_HTTP: whether Overlook may connect without
+	// HTTPS on the home network.
+	PlainHTTP connect.PlainHTTP
 }
 
 // DefaultPalette is the site palette until an owner picks another.
@@ -377,7 +380,9 @@ func secretShape(value string) bool {
 func (a *App) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "no-referrer")
+		// Forms need their origin: no-referrer hides it, and over plain HTTP the
+		// cross-origin check then has nothing to go by. Other sites still learn nothing.
+		w.Header().Set("Referrer-Policy", "same-origin")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 		w.Header().Set("Cache-Control", "no-store")

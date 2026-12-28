@@ -134,3 +134,12 @@ func privateDir(t *testing.T) string {
 	}
 	return p
 }
+
+func TestHomeHTTPRefusesTypingMistakes(t *testing.T) {
+	t.Setenv("SONGSTEAD_HOME_HTTP", "yes")
+	var out bytes.Buffer
+	err := run(context.Background(), []string{"serve", "--data-dir", privateDir(t), "--addr", "127.0.0.1:0"}, strings.NewReader(""), &out)
+	if err == nil || !strings.Contains(err.Error(), "SONGSTEAD_HOME_HTTP") {
+		t.Fatal(err)
+	}
+}

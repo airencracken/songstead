@@ -409,3 +409,30 @@ func TestConnectRoutesAnswerOnlyTheirMethods(t *testing.T) {
 		t.Error("the keys section does not mention connecting")
 	}
 }
+
+func TestConnectOnAHomeNetwork(t *testing.T) {
+	t.Parallel()
+	for mode, allowed := range map[connect.PlainHTTP]bool{connect.ThisMachine: false, connect.HomeNetwork: true} {
+		old, _ := queueFixture(t, 1)
+		config := old.config
+		config.PlainHTTP = mode
+		a, err := New(old.store, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		server := httptest.NewServer(a)
+		t.Cleanup(server.Close)
+		jar, err := cookiejar.New(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		address, err := url.Parse(server.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range login(t, a, "alice").cookies {
+			jar.SetCookies(address, []*http.Cookie{{Name: c.Name, Value: c.Value, Path: "/"}})
+		}
+		connecttest.CheckHome(t, connecttest.App{ID: "songstead", SignIn: "/login", URL: server.URL, Member: &http.Client{Jar: jar}}, allowed)
+	}
+}

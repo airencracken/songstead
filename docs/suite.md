@@ -19,6 +19,20 @@ Startup rejects unknown IDs, duplicates, credentials, queries and fragments.
 Songstead never contacts these addresses, and a menu link grants no membership
 in another app.
 
+## Plain HTTP on a home network
+
+If you only use Songstead at home and have no HTTPS, `SONGSTEAD_HOME_HTTP=true` lets it
+connect to Overlook over plain HTTP at a private IP address, such as
+`http://192.168.1.20:8083`. Set `OVERLOOK_HOME_HTTP=true` on Overlook too.
+
+Nothing sent this way is encrypted: other devices on your network could read
+passwords and keys. Leave it off if you don't trust every device on the
+network, or if Songstead can be reached from the internet.
+
+To use a name, or an address outside the private ranges, list it instead of
+`true`: `SONGSTEAD_HOME_HTTP="nas.local,100.64.0.0/10"`. Private addresses still
+work. A name keeps working when your router gives the machine another number.
+
 ## Community sign-in
 
 Configure an OpenID Connect provider:

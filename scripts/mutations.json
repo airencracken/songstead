@@ -1838,5 +1838,21 @@
     "after": "return token.Hash(\"constant\"), nil",
     "package": "./internal/web",
     "run": "^TestConnectContract$"
+  },
+  {
+    "name": "connections follow the home HTTP setting",
+    "file": "internal/web/connect.go",
+    "before": "a.config.PlainHTTP",
+    "after": "connect.HomeNetwork",
+    "package": "./internal/web",
+    "run": "^TestConnectOnAHomeNetwork$"
+  },
+  {
+    "name": "forms hide their origin over plain HTTP",
+    "file": "internal/web/web.go",
+    "before": "\"Referrer-Policy\", \"same-origin\"",
+    "after": "\"Referrer-Policy\", \"no-referrer\"",
+    "package": "./internal/web",
+    "run": "^TestConnectOnAHomeNetwork$"
   }
 ]

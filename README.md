@@ -75,6 +75,7 @@ then [administration and invitations](docs/administration.md).
 | `SONGSTEAD_ADDR` | `127.0.0.1:8083` | Listen address |
 | `SONGSTEAD_SECURE_COOKIES` | `false` | Set `true` when served over HTTPS |
 | `SONGSTEAD_TRUSTED_PROXIES` | empty | Proxy IPs or CIDRs whose forwarding headers are trusted |
+| `SONGSTEAD_HOME_HTTP` | `false` | `true` allows Overlook over plain HTTP at private IP addresses, and a list such as `nas.local,100.64.0.0/10` at those too. Nothing is encrypted; leave it `false` unless you trust every device on your network |
 
 The data directory must have mode `0700`. `--data-dir` and `--addr` override
 the environment. Run `songstead help` for every command.

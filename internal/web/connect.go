@@ -43,7 +43,7 @@ func (a *App) newConnect() (*connect.Provider, error) {
 			}
 			return a.store.EndAPIKey(ctx, prefix, token.Hash(key))
 		},
-		SignIn: "/login", Cookie: "songstead", Secure: a.secure,
+		SignIn: "/login", Cookie: "songstead", Secure: a.secure, PlainHTTP: a.config.PlainHTTP,
 		Page: connect.Page{
 			Stylesheets: []string{"/static/app.css", "/static/comfyware/components.css", "/static/comfyware/palettes.css"},
 			Palette: func(r *http.Request) ui.Palette {

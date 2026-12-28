@@ -7,6 +7,13 @@ Overlook, check what it asks to read, and enter your Songstead password. If
 you need to sign in first, you come back to that page afterwards. The
 connection is listed under API keys in Your settings, where you can revoke it.
 
+Connecting needs HTTPS, or both apps on the same machine. `SONGSTEAD_HOME_HTTP=true`
+also allows plain HTTP at private IP addresses, unencrypted, and can list names
+and other ranges; it is off by default. See [plain HTTP on a home network](docs/suite.md#plain-http-on-a-home-network).
+
+Forms, sign-in included, now work over plain HTTP at a network address. Browsers
+hid the origin that the cross-site check needs.
+
 This release needs the Comfylib release that adds `connect`. The database
 schema is unchanged.
 

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/airencracken/comfylib/clientip"
+	"github.com/airencracken/comfylib/connect"
 	"github.com/airencracken/comfylib/password"
 	"github.com/airencracken/comfylib/privdrop"
 	"github.com/airencracken/comfylib/svcconfig"
@@ -72,6 +73,7 @@ Service settings: /etc/conf.d/songstead (OpenRC), /etc/songstead/songstead.env (
 Environment:
   SONGSTEAD_DATA_DIR, SONGSTEAD_ADDR, SONGSTEAD_BASE_URL, SONGSTEAD_WITMOOT_URL,
   SONGSTEAD_SECURE_COOKIES, SONGSTEAD_TRUSTED_PROXIES (proxy IPs or CIDRs), SONGSTEAD_BWRAP
+  SONGSTEAD_HOME_HTTP (false; true lets Overlook connect without encryption at home; or list names)
   SONGSTEAD_BACKUP_INTERVAL (24h; 0 disables), SONGSTEAD_BACKUP_KEEP (7),
   SONGSTEAD_BACKUP_MAX_BYTES (10 GiB), SONGSTEAD_BACKUP_COPY_MAX_BYTES (5 GiB)
 `
@@ -295,11 +297,15 @@ func serve(ctx context.Context, s *store.Store, addr, dataDir string) error {
 	if err != nil {
 		return err
 	}
+	plain, err := connect.ParsePlainHTTP("songstead", os.Getenv("SONGSTEAD_HOME_HTTP"))
+	if err != nil {
+		return err
+	}
 	backups, err := automaticBackups(s, dataDir)
 	if err != nil {
 		return err
 	}
-	a, err := web.New(s, web.Config{Backups: backups, Version: version, WitmootURL: os.Getenv("SONGSTEAD_WITMOOT_URL"), BaseURL: os.Getenv("SONGSTEAD_BASE_URL"), SecureCookies: secure, TrustedProxies: trusted})
+	a, err := web.New(s, web.Config{Backups: backups, Version: version, WitmootURL: os.Getenv("SONGSTEAD_WITMOOT_URL"), BaseURL: os.Getenv("SONGSTEAD_BASE_URL"), SecureCookies: secure, TrustedProxies: trusted, PlainHTTP: plain})
 	if err != nil {
 		return err
 	}
