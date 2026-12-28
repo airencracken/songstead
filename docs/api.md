@@ -23,7 +23,11 @@ limit as signing in.
 
 | Permission | Scope | Allows |
 | --- | --- | --- |
-| Read | `read` | Reading your listening queue: titles, artists, services, links, listening status and order. Nothing can be changed. |
+| Read | `read` | Reading your listening queue: titles, artists, services, links, listening status and order; music friends and groups sent you that you have not dealt with, with their notes; and comments written to you. Nothing can be changed. |
+
+A key made by 0.26 or earlier was approved for the queue alone. It goes on
+reading the queue and nothing more, and your settings list it as **Read (queue
+only)**. Connect again from Overlook, or create a new key, to allow the rest.
 
 Songstead shows the full key once, when it is created, and stores only its
 first part and a SHA-256 fingerprint. Revoke a key on the same page; it stops
@@ -93,6 +97,44 @@ whole number is refused with 400.
 
 Listening notes, ratings, senders and comments are never included.
 
+## GET /api/v1/for-you
+
+Needs `read`. Lists what other members sent or wrote to the key's owner, newest
+first, for Overlook's Today page. `limit` is 1 to 20, 10 without it, and is the
+only parameter.
+
+```json
+{
+  "items": [
+    {
+      "kind": "song",
+      "id": 12,
+      "page_id": 12,
+      "from": "sam",
+      "text": "This one stayed with me.",
+      "about": "Hoppípolla – Sigur Rós",
+      "at": "2026-12-28T10:15:00Z"
+    }
+  ],
+  "more": false
+}
+```
+
+| `kind` | What it is | It leaves when the owner |
+| --- | --- | --- |
+| `song` | Music sent to the owner, or to a group they are in, which `group` then names | gives the song any listening status but unheard, or comments on it |
+| `comment` | A comment on music the owner shared | comments after it |
+| `answer` | A comment on music sent to the owner alone | comments after it |
+
+- The item is at `/recommendations/PAGE_ID`, and a comment at `#comment-ID` there.
+- `text` is the note or comment, one line of at most 280 characters of plain
+  text. `about` is the song. Escape both before showing them in a page.
+- Songstead keeps no record of which comments a member has read, so a comment
+  nobody answers leaves after 7 days. Music leaves after 14 and stays on the shelf.
+- A comment hidden by the owner's spoiler preference is not listed.
+- Reading the list changes nothing, and senders are not told.
+- `more` says that others are waiting.
+
 ## Responses
 
 Every response has `Cache-Control: no-store`. Results and refusals of a
@@ -105,6 +147,7 @@ text 404 or 405 before any key is checked against a route.
 | No key | 401 | `Bearer realm="songstead"` |
 | A key that is unknown, revoked, malformed or belongs to a suspended member or an unapproved request to join | 401 | `Bearer realm="songstead", error="invalid_token"` |
 | A key without the route's permission | 403 | `Bearer realm="songstead", error="insufficient_scope", scope="read"` |
+| A key approved for the queue alone, asking for `/api/v1/for-you`; `error` is `approval_needed` | 403 | none |
 | Bad `limit`, `offset` or another parameter | 400 | none |
 | An unknown path | 404 | none |
 | A method other than `GET` or `HEAD` | 405 | none |

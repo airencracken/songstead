@@ -31,7 +31,12 @@ type browser struct {
 
 func fixture(t *testing.T) (*App, []int64) {
 	t.Helper()
-	s, err := store.Open(filepath.Join(t.TempDir(), "songstead.db"))
+	return fixtureAt(t, filepath.Join(t.TempDir(), "songstead.db"))
+}
+
+func fixtureAt(t *testing.T, path string) (*App, []int64) {
+	t.Helper()
+	s, err := store.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}

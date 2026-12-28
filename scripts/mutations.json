@@ -1854,5 +1854,149 @@
     "after": "\"Referrer-Policy\", \"no-referrer\"",
     "package": "./internal/web",
     "run": "^TestConnectOnAHomeNetwork$"
+  },
+  {
+    "name": "a song with a listening status no longer waits",
+    "file": "internal/store/for_you.go",
+    "before": "(ms.user_id IS NULL OR ms.listening='unheard' OR ms.updated_at<r.created_at)",
+    "after": "1",
+    "package": "./internal/store",
+    "run": "^TestForYouSongsLeaveWithTheListeningStatus$"
+  },
+  {
+    "name": "a song sent again waits again",
+    "file": "internal/store/for_you.go",
+    "before": " OR ms.updated_at<r.created_at",
+    "after": "",
+    "package": "./internal/store",
+    "run": "^TestForYouSongsLeaveWithTheListeningStatus$"
+  },
+  {
+    "name": "a song you commented on no longer waits",
+    "file": "internal/store/for_you.go",
+    "before": "mine.author_id=?)",
+    "after": "mine.author_id=-?)",
+    "package": "./internal/store",
+    "run": "^TestForYouGroupsAnswersAndAge$"
+  },
+  {
+    "name": "your own songs never wait",
+    "file": "internal/store/for_you.go",
+    "before": "r.sender_id<>? AND",
+    "after": "r.sender_id<>-? AND",
+    "package": "./internal/store",
+    "run": "^TestForYouSongsLeaveWithTheListeningStatus$"
+  },
+  {
+    "name": "songs shared with everyone are not sent to you",
+    "file": "internal/store/for_you.go",
+    "before": "WHERE r.visibility='private' AND r.sender_id",
+    "after": "WHERE r.sender_id",
+    "package": "./internal/store",
+    "run": "^TestForYouSongsLeaveWithTheListeningStatus$"
+  },
+  {
+    "name": "a waiting song grows old",
+    "file": "internal/store/for_you.go",
+    "before": "r.created_at>=?",
+    "after": "r.created_at>=0*?",
+    "package": "./internal/store",
+    "run": "^TestForYouGroupsAnswersAndAge$"
+  },
+  {
+    "name": "a waiting comment grows old",
+    "file": "internal/store/for_you.go",
+    "before": "c.created_at>=?",
+    "after": "c.created_at>=0*?",
+    "package": "./internal/store",
+    "run": "^TestForYouCommentsLeaveWithAnAnswer$"
+  },
+  {
+    "name": "only songs you can see wait",
+    "file": "internal/store/for_you.go",
+    "before": "r.created_at>=? AND ` + visible + `",
+    "after": "r.created_at>=? AND (` + visible + ` OR 1)",
+    "package": "./internal/store",
+    "run": "^TestForYouSongsLeaveWithTheListeningStatus$"
+  },
+  {
+    "name": "an answered comment no longer waits",
+    "file": "internal/store/for_you.go",
+    "before": " AND mine.id>c.id)",
+    "after": " AND 0)",
+    "package": "./internal/store",
+    "run": "^TestForYouCommentsLeaveWithAnAnswer$"
+  },
+  {
+    "name": "only a later comment is an answer",
+    "file": "internal/store/for_you.go",
+    "before": " AND mine.id>c.id)",
+    "after": ")",
+    "package": "./internal/store",
+    "run": "^TestForYouCommentsLeaveWithAnAnswer$"
+  },
+  {
+    "name": "comments on other people's songs are not for you",
+    "file": "internal/store/for_you.go",
+    "before": " AND (r.sender_id=v.id OR (r.visibility='private' AND r.group_id IS NULL AND d.user_id=v.id))",
+    "after": "",
+    "package": "./internal/store",
+    "run": "^TestForYouCommentsLeaveWithAnAnswer$"
+  },
+  {
+    "name": "a hidden spoiler stays hidden on Today",
+    "file": "internal/store/for_you.go",
+    "before": " AND ` + commentVisible + `",
+    "after": "` + `",
+    "package": "./internal/store",
+    "run": "^TestForYouKeepsSpoilersHidden$"
+  },
+  {
+    "name": "the for-you list says when there are more",
+    "file": "internal/store/for_you.go",
+    "before": "len(list) > limit",
+    "after": "len(list) >= limit",
+    "package": "./internal/store",
+    "run": "^TestForYouProperty$"
+  },
+  {
+    "name": "keys already made keep the queue alone",
+    "file": "internal/store/store.go",
+    "before": "NOT NULL DEFAULT 1 CHECK(terms>=1)",
+    "after": "NOT NULL DEFAULT 2 CHECK(terms>=1)",
+    "package": "./internal/store",
+    "run": "^TestKeyTermsMigration$"
+  },
+  {
+    "name": "an older key reads only the queue",
+    "file": "internal/web/api_for_you.go",
+    "before": "terms < apikeys.Terms {",
+    "after": "terms < apikeys.Terms-1 {",
+    "package": "./internal/web",
+    "run": "^TestForYouAPIDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "the key list says a key reads only the queue",
+    "file": "internal/web/templates/admin.html",
+    "before": "{{if .QueueOnly}} (queue only){{end}}",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestForYouAPIDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "the for-you route takes only a limit",
+    "file": "internal/web/api_for_you.go",
+    "before": "len(values) != 1 || len(values[\"limit\"]) != 1",
+    "after": "false",
+    "package": "./internal/web",
+    "run": "^TestForYouAPIContract$"
+  },
+  {
+    "name": "notes and comments are cut to an excerpt",
+    "file": "internal/web/api_for_you.go",
+    "before": "excerpt(item.Text, forYouText)",
+    "after": "excerpt(item.Text, 2*forYouText)",
+    "package": "./internal/web",
+    "run": "^TestForYouAPIContract$"
   }
 ]

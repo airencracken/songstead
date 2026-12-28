@@ -147,6 +147,10 @@ BEGIN
 END;`); err != nil {
 				return err
 			}
+		} else if next == 19 {
+			if err := addKeyTerms(tx); err != nil {
+				return err
+			}
 		} else {
 			file := map[int]string{1: "migrations/001_initial.sql", 2: "migrations/002_quiet_inbox.sql", 3: "migrations/003_recent.sql", 4: "migrations/004_owners.sql", 5: "migrations/005_administration.sql", 6: "migrations/006_music_browsing.sql", 7: "migrations/007_profiles.sql", 8: "migrations/008_member_profiles.sql", 9: "migrations/009_song_likes.sql", 10: "migrations/010_post_edits.sql", 11: "migrations/011_search_index.sql", 12: "migrations/012_operational_metrics.sql", 14: "migrations/014_listening_queue.sql", 15: "migrations/015_playlists.sql", 16: "migrations/016_read_indexes.sql", 17: "migrations/017_api_keys.sql", 18: "migrations/018_join_requests.sql"}[next]
 			data, err := migrations.ReadFile(file)
@@ -190,7 +194,18 @@ END;`); err != nil {
 }
 
 // currentSchema is the newest application migration this binary applies.
-const currentSchema = 18
+const currentSchema = 19
+
+// addKeyTerms adds which wording of its permissions each API key's owner
+// approved. Keys already made keep the first wording.
+func addKeyTerms(tx *sql.Tx) error {
+	var held bool
+	if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM pragma_table_info('api_keys') WHERE name='terms')").Scan(&held); err != nil || held {
+		return err
+	}
+	_, err := tx.Exec("ALTER TABLE api_keys ADD COLUMN terms INTEGER NOT NULL DEFAULT 1 CHECK(terms>=1)")
+	return err
+}
 
 // forgetActivity removes the per-account and per-item analytics table kept by
 // 0.15 and 0.16. Metrics describe operational health only.

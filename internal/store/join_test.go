@@ -114,7 +114,7 @@ func TestJoinMigrationFreshAndUpgrade(t *testing.T) {
 	}
 	defer func() { _ = s.Close() }()
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 18 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != currentSchema {
 		t.Fatal("schema", version, err)
 	}
 	upgraded, err := s.JoinTicketKey(ctx)

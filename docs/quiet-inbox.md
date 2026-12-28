@@ -22,6 +22,10 @@ share with the group and see its music and comments, including music from before
 they joined. Removing someone ends their access. Direct sends stay between the
 sender and recipient.
 
+If you connect Overlook, its Today page shows you what was sent or written to
+you and has not been dealt with. Only you see it, it has no counts, and nobody
+is told whether you looked. See the [API](api.md#get-apiv1for-you).
+
 ## Browsing
 
 Every list starts in the music view: one card per song, with each

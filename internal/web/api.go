@@ -2,6 +2,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -38,38 +39,42 @@ func (a *App) apiRoutes() *apiscope.Router {
 		},
 	}
 	api.HandleFunc("GET /api/v1/queue", apikeys.ScopeRead, a.apiQueue)
+	api.HandleFunc("GET /api/v1/for-you", apikeys.ScopeRead, a.apiForYou)
 	return api
 }
 
-// authenticateKey returns the owner and grant of a presented key. Anything
+// keyTerms holds the terms of the key a request presented.
+type keyTerms struct{}
+
+// authenticateKey returns the owner, grant and approved terms of a presented key. Anything
 // wrong with the key, its owner or its stored scopes reports false, and the
 // router then refuses the request.
-func (a *App) authenticateKey(r *http.Request) (store.User, apiscope.Grant, bool) {
+func (a *App) authenticateKey(r *http.Request) (store.User, apiscope.Grant, int, bool) {
 	presented, err := apikeys.Bearer.Token(r)
 	if err != nil {
-		return store.User{}, apiscope.Grant{}, false
+		return store.User{}, apiscope.Grant{}, 0, false
 	}
 	prefix, ok := apikeys.Split(presented)
 	if !ok {
-		return store.User{}, apiscope.Grant{}, false
+		return store.User{}, apiscope.Grant{}, 0, false
 	}
 	key, user, err := a.store.APIKeyByPrefix(r.Context(), prefix)
 	if err != nil {
 		if !errors.Is(err, store.ErrMissing) {
 			slog.ErrorContext(r.Context(), "api key lookup", "error", err)
 		}
-		return store.User{}, apiscope.Grant{}, false
+		return store.User{}, apiscope.Grant{}, 0, false
 	}
 	if !apikeys.Verify(presented, key.Hash) {
-		return store.User{}, apiscope.Grant{}, false
+		return store.User{}, apiscope.Grant{}, 0, false
 	}
 	grant, err := key.Grant()
 	if err != nil {
 		// A stored list naming a scope this release does not know fails closed.
 		slog.ErrorContext(r.Context(), "unreadable api key scopes", "key", key.ID, "error", err)
-		return store.User{}, apiscope.Grant{}, false
+		return store.User{}, apiscope.Grant{}, 0, false
 	}
-	return user, grant, true
+	return user, grant, key.Terms, true
 }
 
 // serveAPI authenticates a key, when one is presented and valid, and hands the
@@ -78,12 +83,12 @@ func (a *App) authenticateKey(r *http.Request) (store.User, apiscope.Grant, bool
 func (a *App) serveAPI(w http.ResponseWriter, r *http.Request, next http.Handler) {
 	st := requestState{}
 	ctx := r.Context()
-	if user, grant, ok := a.authenticateKey(r); ok {
+	if user, grant, terms, ok := a.authenticateKey(r); ok {
 		if tz, err := a.store.Timezone(ctx, user.ID); err == nil {
 			user.Timezone = tz
 		}
 		st.User = &user
-		ctx = apiscope.WithGrant(ctx, grant)
+		ctx = context.WithValue(apiscope.WithGrant(ctx, grant), keyTerms{}, terms)
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		r.Body = http.MaxBytesReader(w, r.Body, 16384)

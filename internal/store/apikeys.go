@@ -22,7 +22,13 @@ type APIKey struct {
 	ID, UserID, CreatedAt int64
 	Label, Prefix, Hash   string
 	Scopes                string
+	// Terms is which wording of the permissions the owner approved; see
+	// apikeys.Terms.
+	Terms int
 }
+
+// QueueOnly reports a key made before keys could read more than the queue.
+func (k APIKey) QueueOnly() bool { return k.Terms < apikeys.Terms }
 
 // Grant reads the key's stored scopes. A list this release cannot read is an
 // error, and callers treat the key as invalid.
@@ -57,8 +63,8 @@ func (s *Store) CreateAPIKey(ctx context.Context, user int64, label, prefix, has
 	if held >= apikeys.MaxPerMember {
 		return 0, ErrTooManyKeys
 	}
-	result, err := tx.ExecContext(ctx, `INSERT INTO api_keys(user_id,label,prefix,key_hash,scopes,created_at) VALUES(?,?,?,?,?,?)`,
-		user, label, prefix, hash, grant.String(), time.Now().Unix())
+	result, err := tx.ExecContext(ctx, `INSERT INTO api_keys(user_id,label,prefix,key_hash,scopes,created_at,terms) VALUES(?,?,?,?,?,?,?)`,
+		user, label, prefix, hash, grant.String(), time.Now().Unix(), apikeys.Terms)
 	if err != nil {
 		return 0, err
 	}
@@ -71,7 +77,7 @@ func (s *Store) CreateAPIKey(ctx context.Context, user int64, label, prefix, has
 
 // APIKeys lists a member's keys, newest first, without their digests.
 func (s *Store) APIKeys(ctx context.Context, user int64) ([]APIKey, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,user_id,label,prefix,scopes,created_at FROM api_keys WHERE user_id=? ORDER BY id DESC`, user)
+	rows, err := s.db.QueryContext(ctx, `SELECT id,user_id,label,prefix,scopes,created_at,terms FROM api_keys WHERE user_id=? ORDER BY id DESC`, user)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +85,7 @@ func (s *Store) APIKeys(ctx context.Context, user int64) ([]APIKey, error) {
 	var keys []APIKey
 	for rows.Next() {
 		var k APIKey
-		if err := rows.Scan(&k.ID, &k.UserID, &k.Label, &k.Prefix, &k.Scopes, &k.CreatedAt); err != nil {
+		if err := rows.Scan(&k.ID, &k.UserID, &k.Label, &k.Prefix, &k.Scopes, &k.CreatedAt, &k.Terms); err != nil {
 			return nil, err
 		}
 		keys = append(keys, k)
@@ -121,9 +127,9 @@ func (s *Store) EndAPIKey(ctx context.Context, prefix, hash string) error {
 func (s *Store) APIKeyByPrefix(ctx context.Context, prefix string) (APIKey, User, error) {
 	var k APIKey
 	var u User
-	err := s.db.QueryRowContext(ctx, `SELECT k.id,k.user_id,k.label,k.prefix,k.key_hash,k.scopes,k.created_at,u.id,u.username,u.role,u.can_invite,u.suspended
+	err := s.db.QueryRowContext(ctx, `SELECT k.id,k.user_id,k.label,k.prefix,k.key_hash,k.scopes,k.created_at,k.terms,u.id,u.username,u.role,u.can_invite,u.suspended
  FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0 AND u.join_nonce IS NULL`, prefix).
-		Scan(&k.ID, &k.UserID, &k.Label, &k.Prefix, &k.Hash, &k.Scopes, &k.CreatedAt, &u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended)
+		Scan(&k.ID, &k.UserID, &k.Label, &k.Prefix, &k.Hash, &k.Scopes, &k.CreatedAt, &k.Terms, &u.ID, &u.Username, &u.Role, &u.CanInvite, &u.Suspended)
 	if errors.Is(err, sql.ErrNoRows) {
 		return APIKey{}, User{}, ErrMissing
 	}

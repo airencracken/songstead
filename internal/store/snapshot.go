@@ -168,6 +168,15 @@ func ValidateSnapshot(ctx context.Context, path string) error {
 			return err
 		}
 	}
+	if version >= 19 {
+		rows, err := db.QueryContext(ctx, "SELECT terms FROM api_keys LIMIT 0")
+		if err != nil {
+			return err
+		}
+		if err = rows.Close(); err != nil {
+			return err
+		}
+	}
 	if version >= 18 {
 		if err := validateJoinSnapshot(ctx, db); err != nil {
 			return err
