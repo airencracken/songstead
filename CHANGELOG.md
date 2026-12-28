@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.27.0
 
 Connect Overlook to Songstead without copying a key. Press Connect in
 Overlook, check what it asks to read, and enter your Songstead password. If
@@ -31,7 +31,7 @@ Programs use [`GET /api/v1/shared`](docs/api.md#get-apiv1shared).
 An existing key was approved for your queue alone, so it keeps reading only
 that. To allow the rest, connect again from Overlook or create a new key.
 
-This release needs the Comfylib release that adds `connect`. Startup applies
+This release uses Comfylib 0.21.0. Startup applies
 schema 19, which records what each API key was approved for. Back up the data
 directory first; older versions cannot open it afterward.
 

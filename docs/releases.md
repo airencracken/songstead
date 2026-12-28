@@ -11,12 +11,12 @@ music service account. After installing, create the first owner with
 On amd64, using the GitHub CLI:
 
 ```sh
-gh release download v0.26.0 --repo airencracken/songstead \
-    --pattern songstead_0.26.0_linux_amd64.tar.gz \
-    --pattern songstead_0.26.0_checksums.txt
-sha256sum --check --ignore-missing songstead_0.26.0_checksums.txt
-tar -xzf songstead_0.26.0_linux_amd64.tar.gz
-cd songstead_0.26.0_linux_amd64
+gh release download v0.27.0 --repo airencracken/songstead \
+    --pattern songstead_0.27.0_linux_amd64.tar.gz \
+    --pattern songstead_0.27.0_checksums.txt
+sha256sum --check --ignore-missing songstead_0.27.0_checksums.txt
+tar -xzf songstead_0.27.0_linux_amd64.tar.gz
+cd songstead_0.27.0_linux_amd64
 ./songstead --version
 ```
 
@@ -33,15 +33,15 @@ keywords as the overlay guide describes:
 
 ```sh
 emaint sync -r comfyware
-emerge --ask =www-apps/songstead-0.26.0::comfyware
+emerge --ask =www-apps/songstead-0.27.0::comfyware
 ```
 
 ## Build the published source
 
-Source builds need Go 1.26.12 or later on 1.26, or Go 1.27.5 or later on 1.27, and use the published Comfylib v0.20.0:
+Source builds need Go 1.26.12 or later on 1.26, or Go 1.27.5 or later on 1.27, and use the published Comfylib v0.21.0:
 
 ```sh
-git clone --branch v0.26.0 https://github.com/airencracken/songstead.git
+git clone --branch v0.27.0 https://github.com/airencracken/songstead.git
 cd songstead
 GOWORK=off make check build
 ```
@@ -50,7 +50,8 @@ GOWORK=off make check build
 
 Back up the stopped data directory first and keep that copy for a downgrade.
 Startup applies migrations, and an older binary cannot open a migrated
-database. This release adds schema 16 (indexes for large instances and
+database. This release adds schema 19, which records what each API key was approved
+for. Earlier releases added schema 16 (indexes for large instances and
 re-keyed shared links) and schema 17 (API keys). Upgrading from before 0.22.0
 also adds schema 15 for playlists, and from before 0.19.1 schema 14 for
 listening queue order. Upgrading from
