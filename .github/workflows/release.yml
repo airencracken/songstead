@@ -93,6 +93,8 @@ jobs:
           git diff --exit-code -- go.mod go.sum || exit 1
       - name: Repository checks
         if: needs.passed.outputs.before != 'true'
+        env:
+          RACE_SHARD: 0/3
         # The mutation entries run in the mutations jobs at the same time.
         run: make check-base test-sandbox build || exit 1
       - uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7
@@ -125,6 +127,35 @@ jobs:
             dist/*.tar.gz
             dist/*_checksums.txt
 
+  # Part 0 of the race tests runs with the repository checks in build.
+  race:
+    runs-on: ubuntu-24.04
+    needs: passed
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+        parts: [3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: "1.27.5"
+      - name: Install Bubblewrap for native integration
+        if: needs.passed.outputs.before != 'true'
+        run: |
+          sudo apt-get update || exit 1
+          sudo apt-get install -y bubblewrap zstd || exit 1
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
+      - name: Download pinned modules
+        if: needs.passed.outputs.before != 'true'
+        run: go mod download || exit 1
+      - name: Race tests, part ${{ matrix.part }} of ${{ matrix.parts }}
+        if: needs.passed.outputs.before != 'true'
+        run: make test-race RACE_SHARD="${{ matrix.part }}/${{ matrix.parts }}" || exit 1
+
   mutations:
     runs-on: ubuntu-24.04
     needs: passed
@@ -151,7 +182,7 @@ jobs:
   # Containers can publish images, so they also wait for the mutations;
   # publish waits for containers.
   containers:
-    needs: [build, mutations]
+    needs: [build, race, mutations]
     uses: ./.github/workflows/containers.yml
     permissions:
       contents: read

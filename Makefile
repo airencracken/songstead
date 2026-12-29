@@ -8,8 +8,11 @@ build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/songstead ./cmd/songstead
 test:
 	go test ./...
+# RACE_SHARD=I/N runs every Nth race test, starting at test I; CI spreads
+# shards 0 to N-1 over parallel jobs.
+RACE_SHARD ?= 0/1
 test-race:
-	go test -race ./...
+	GOWORK=off python3 scripts/comfy.py race --shard "$(RACE_SHARD)"
 test-scale: ## Time read paths and print query plans with about 20,000 recommendations
 	SONGSTEAD_SCALE=1 go test ./internal/store -run '^TestScaleReadPaths$$' -count=1 -v
 test-packaging:
