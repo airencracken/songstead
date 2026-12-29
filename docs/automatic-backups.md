@@ -3,7 +3,7 @@
 The running service makes a verified, compressed backup every 24 hours. You do
 not need cron or a timer. The first attempt starts one minute after startup.
 Later attempts follow the last successful backup, across restarts. A failed
-attempt retries after 15 minutes.
+attempt retries after 15 minutes, except as described under [warnings](#warnings).
 
 Backups go in `backups/` inside the data directory. Each snapshot directory holds
 `manifest.json` and `snapshot.tar.zst` when `zstd` is on the service's PATH, or
@@ -36,6 +36,14 @@ and its archive while a backup runs.
 Owners see the status, destination, limits, last success, last error and next
 attempt in **Admin → Instance settings**. Errors also go to the service log.
 Backups do not include service configuration; keep that separately.
+
+## Warnings
+
+If backups stop, owners see a warning on the shelf, with the reason
+and the setting to change on **Instance settings**. A single failure
+that passes on the next try does not cause one. A full disk or a size limit
+does so at once, and is tried again at the next scheduled backup or a minute
+after a restart. Setting the interval to `0` turns off backups and the warning.
 
 ## Recovery
 

@@ -128,6 +128,7 @@ type page struct {
 	TimezoneError, TimezoneNotice string
 	Overview                      admin.View
 	Backups                       autobackup.Status
+	HomeBackup                    autobackup.Status // set on the shelf for owners only
 
 	Query, SearchKind string
 
@@ -191,7 +192,7 @@ func New(s *store.Store, cfg Config) (*App, error) {
 			return ui.PaletteAttrs(ui.SiteDefault(setting, DefaultPalette))
 		},
 		"themePicker": func() template.HTML { return ui.ThemePicker(true) },
-		"palettes":    ui.Palettes, "adminSummary": admin.Render, "linkNumber": func(i int) int { return i + 1 },
+		"palettes":    ui.Palettes, "adminSummary": admin.Render, "backupNotice": admin.BackupNotice, "backupDetails": admin.BackupDetails, "linkNumber": func(i int) int { return i + 1 },
 		"supportsMetadata":   media.SupportsMetadata,
 		"invitationStatus":   invitationStatus,
 		"browseURL":          browseURL,
@@ -524,6 +525,9 @@ func (a *App) renderPage(w http.ResponseWriter, r *http.Request, status int, p p
 		p.Overview = admin.WithOperations(p.Overview, a.config.Version, a.config.Backups.Status(), "SONGSTEAD_")
 	}
 
+	if p.View == "list" && r.URL.Path == "/" && state(r).User != nil && state(r).User.Role == "owner" {
+		p.HomeBackup = a.config.Backups.Status()
+	}
 	if p.View == "settings" {
 		p.Backups = a.config.Backups.Status()
 	}

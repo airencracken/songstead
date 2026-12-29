@@ -938,10 +938,10 @@
   {
     "name": "backup page shows only the summary",
     "file": "internal/web/templates/admin.html",
-    "before": "{{with .Backups.Summary}}<p role=\"alert\" class=\"comfy-notice comfy-notice-error\">{{.}}</p>{{end}}",
-    "after": "{{if .Backups.LastError}}<p role=\"alert\" class=\"comfy-notice comfy-notice-error\">{{.Backups.LastError}}</p>{{end}}",
+    "before": "{{else}}<p>Last successful backup: <time>{{.Backups.LastSuccess.UTC",
+    "after": "{{else}}<p>{{.Backups.LastError}}</p><p>Last successful backup: <time>{{.Backups.LastSuccess.UTC",
     "package": "./internal/web",
-    "run": "^TestBackupFailuresShowOnlyTheSummary$"
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
   },
   {
     "name": "upload copy names the binary limit",
@@ -2142,5 +2142,29 @@
     "after": "r.created_at<=?",
     "package": "./internal/web",
     "run": "^TestSharedAPIContract$"
+  },
+  {
+    "name": "members never see that backups stopped",
+    "file": "internal/web/web.go",
+    "before": "r.URL.Path == \"/\" && state(r).User != nil && state(r).User.Role == \"owner\"",
+    "after": "r.URL.Path == \"/\"",
+    "package": "./internal/web",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
+  },
+  {
+    "name": "the front page warns the owner",
+    "file": "internal/web/templates/list.html",
+    "before": "{{backupNotice .HomeBackup \"/admin/settings#backup-heading\"}}",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
+  },
+  {
+    "name": "settings explain stopped backups",
+    "file": "internal/web/templates/admin.html",
+    "before": "{{backupDetails .Backups}}",
+    "after": "",
+    "package": "./internal/web",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
   }
 ]

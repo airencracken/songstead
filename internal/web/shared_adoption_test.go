@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/brandimage"
@@ -69,11 +70,11 @@ func TestBackupFailuresShowOnlyTheSummary(t *testing.T) {
 	t.Parallel()
 	a, _ := fixture(t)
 	var out bytes.Buffer
-	p := page{User: &store.User{Role: "owner"}, Backups: autobackup.Status{Enabled: true, LastError: "open /var/lib/songstead/backups: permission denied"}}
+	p := page{User: &store.User{Role: "owner"}, Backups: autobackup.Status{Enabled: true, LastAttempt: time.Now(), LastError: "open /var/lib/songstead/backups: permission denied"}}
 	if err := a.templates.ExecuteTemplate(&out, "UTC", "settings", p); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), autobackup.FailureSummary) || strings.Contains(out.String(), "permission denied") {
+	if !strings.Contains(out.String(), "No backup has been made yet") || strings.Contains(out.String(), "permission denied") {
 		t.Fatal("raw backup error reached the page")
 	}
 }
