@@ -1,5 +1,9 @@
 name: Checks
-on: [push, pull_request]
+on:
+  # The release workflow covers tags.
+  push:
+    branches: ['**']
+  pull_request:
 permissions:
   contents: read
 env:
